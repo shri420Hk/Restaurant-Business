@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AshtaLogic Restaurant OS — Live Interactive Demo</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            ink: {
+              DEFAULT: '#202A31',
+              light: '#2D3A43',
+              dark: '#141B20',
+            },
+            ivory: {
+              DEFAULT: '#F3F0E8',
+              soft: '#FAF8F4',
+              border: '#E5E0D5',
+            },
+            signal: {
+              DEFAULT: '#E56845',
+              hover: '#D15534',
+              soft: '#FDF1ED',
+            },
+            sage: {
+              DEFAULT: '#71877E',
+              dark: '#576B63',
+              soft: '#EEF2F0',
+            }
+          },
+          boxShadow: {
+            card: '0 2px 10px -2px rgba(32, 42, 49, 0.05), 0 1px 3px -1px rgba(32, 42, 49, 0.03)',
+            float: '0 12px 32px -4px rgba(32, 42, 49, 0.14)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js & Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-canvas: #F3F0E8;
+      --bg-surface: #FFFFFF;
+      --border-subtle: #E5E0D5;
+      --text-primary: #202A31;
+    }
+    .dark {
+      --bg-canvas: #141B20;
+      --bg-surface: #1C252C;
+      --border-subtle: #2A3640;
+      --text-primary: #F3F0E8;
+    }
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(113, 135, 126, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(229, 104, 69, 0.6);
+    }
+    /* Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 104, 69, 0.65); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(229, 104, 69, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 104, 69, 0); }
+    }
+    .pulse-signal {
+      animation: pulseRing 2s infinite;
+    }
+    /* Thermal Receipt jagged edge */
+    .receipt-paper {
+      background: #FFFFFF;
+      color: #111827;
+      font-family: 'JetBrains Mono', monospace;
+      position: relative;
+    }
+    .receipt-paper::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: linear-gradient(135deg, #FFFFFF 50%, transparent 50%), linear-gradient(225deg, #FFFFFF 50%, transparent 50%);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-signal/20 selection:text-signal">
+
+  <!-- Main App Shell -->
+  <div id="app" class="flex h-screen w-full overflow-hidden">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-40 hidden bg-ink-dark/60 backdrop-blur-sm lg:hidden"></div>
+
+    <!-- Collapsible Left Navigation Rail -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-ivory-border bg-white transition-transform duration-200 dark:border-slate-800 dark:bg-[#192229] lg:static lg:translate-x-0">
+      <!-- Brand Header with Custom Inline AshtaLogic SVG Logo -->
+      <div class="flex h-16 shrink-0 items-center justify-between border-b border-ivory-border px-4 dark:border-slate-800">
+        <button onclick="openAshtaModal()" class="flex items-center gap-2.5 text-left group focus:outline-none" title="About AshtaLogic Systems">
+          <!-- Exact AshtaLogic Interlocking Octagonal Emblem + Wordmark -->
+          <svg class="h-9 w-auto" viewBox="0 0 230 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="AshtaLogic Systems">
+            <!-- Octagonal Interlocking Emblem (Left) -->
+            <g transform="translate(2, 2) scale(0.52)">
+              <!-- Top Dark Segment -->
+              <path d="M32 4 H68 L62 18 H46 L52 30 L42 36 L28 16 Z" fill="#202A31" class="dark:fill-[#F3F0E8]" />
+              <!-- Top-Right Orange Segment -->
+              <path d="M72 6 L94 28 L80 34 L72 22 L62 32 L54 24 L68 10 Z" fill="#E56845" />
+              <path d="M76 26 L66 36 L61 31 L71 21 Z" fill="#F3F0E8" opacity="0.85" />
+              <!-- Right Dark Segment -->
+              <path d="M96 32 V68 L82 62 V46 L70 52 L64 42 L84 28 Z" fill="#202A31" class="dark:fill-[#F3F0E8]" />
+              <!-- Bottom-Right Sage Segment -->
+              <path d="M94 72 L72 94 L66 80 L78 72 L68 62 L76 54 L90 68 Z" fill="#71877E" />
+              <path d="M74 76 L64 66 L69 61 L79 71 Z" fill="#F3F0E8" opacity="0.85" />
+              <!-- Bottom Dark Segment -->
+              <path d="M68 96 H32 L38 82 H54 L48 70 L58 64 L72 84 Z" fill="#202A31" class="dark:fill-[#F3F0E8]" />
+              <!-- Bottom-Left Orange Segment -->
+              <path d="M28 94 L6 72 L20 66 L28 78 L38 68 L46 76 L32 90 Z" fill="#E56845" />
+              <path d="M24 74 L34 64 L39 69 L29 79 Z" fill="#F3F0E8" opacity="0.85" />
+              <!-- Left Dark Segment -->
+              <path d="M4 68 V32 L18 38 V54 L30 48 L36 58 L16 72 Z" fill="#202A31" class="dark:fill-[#F3F0E8]" />
+              <!-- Top-Left Sage Segment -->
+              <path d="M6 28 L28 6 L34 20 L22 28 L32 38 L24 46 L10 32 Z" fill="#71877E" />
+              <path d="M26 24 L36 34 L31 39 L21 29 Z" fill="#F3F0E8" opacity="0.85" />
+            </g>
+            <!-- Vertical Muted Sage Divider -->
+            <line x1="62" y1="6" x2="62" y2="50" stroke="#71877E" stroke-width="2" />
+            <!-- AshtaLogic Typography -->
+            <text x="72" y="29" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="22" letter-spacing="-0.03em" fill="#202A31" class="dark:fill-white">AshtaLogic</text>
+            <!-- Signal Orange Dash + SYSTEMS -->
+            <line x1="72" y1="42" x2="94" y2="42" stroke="#E56845" stroke-width="2.5" stroke-linecap="round" />
+            <text x="102" y="46" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="11.5" letter-spacing="0.22em" fill="#E56845">SYSTEMS</text>
+          </svg>
+        </button>
+        <button onclick="toggleMobileSidebar(false)" class="rounded-lg p-1.5 text-slate-500 hover:bg-ivory dark:hover:bg-slate-800 lg:hidden">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation List -->
+      <nav id="sidebar-nav" class="flex-1 space-y-1 overflow-y-auto px-3 py-3">
+        <!-- Populated dynamically via JS for live badges -->
+      </nav>
+
+      <!-- Sidebar Footer: Powered by AshtaLogic Systems -->
+      <div class="shrink-0 border-t border-ivory-border p-3 dark:border-slate-800">
+        <div onclick="openAshtaModal()" class="cursor-pointer rounded-xl border border-ivory-border bg-ivory-soft p-3 transition hover:border-signal/50 dark:border-slate-700 dark:bg-ink">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sage">Enterprise OS v4.2</span>
+            <span class="flex h-2 w-2 rounded-full bg-emerald-500"></span>
+          </div>
+          <p class="mt-1 text-xs font-bold text-ink dark:text-ivory">Powered by AshtaLogic Systems</p>
+          <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Interactive Client Prototype</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex flex-1 flex-col overflow-hidden">
+
+      <!-- Top Bar -->
+      <header class="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-ivory-border bg-white/90 px-4 backdrop-blur-md dark:border-slate-800 dark:bg-[#192229]/90 lg:px-6">
+        <!-- Left: Mobile Menu + Outlet Switcher + Live Pulse -->
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar(true)" class="rounded-lg border border-ivory-border p-2 text-ink hover:bg-ivory dark:border-slate-700 dark:text-ivory lg:hidden">
+            <i data-lucide="menu" class="h-5 w-5"></i>
+          </button>
+
+          <!-- Outlet Switcher -->
+          <div class="flex items-center gap-2">
+            <div class="hidden h-9 w-9 items-center justify-center rounded-xl bg-signal/10 text-signal sm:flex">
+              <i data-lucide="store" class="h-5 w-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-sage">Saffron &amp; Ember Kitchen</span>
+                <span class="hidden items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 md:inline-flex">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Live Sync
+                </span>
+              </div>
+              <select id="outlet-switcher" onchange="switchOutlet(this.value)" class="mt-0.5 cursor-pointer bg-transparent text-sm font-bold text-ink focus:outline-none dark:text-white">
+                <option value="flagship" class="dark:bg-ink">Flagship Bistro — Main Branch</option>
+                <option value="rooftop" class="dark:bg-ink">Rooftop Lounge — Sky Deck</option>
+                <option value="cloud" class="dark:bg-ink">Express Cloud Kitchen — Hub 03</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: Command Palette Trigger -->
+        <button onclick="openCommandPalette()" class="hidden max-w-md flex-1 items-center justify-between rounded-xl border border-ivory-border bg-ivory-soft px-3.5 py-2 text-sm text-slate-500 transition hover:border-signal/50 dark:border-slate-700 dark:bg-ink dark:text-slate-400 md:flex">
+          <span class="flex items-center gap-2">
+            <i data-lucide="search" class="h-4 w-4 text-sage"></i>
+            <span>Jump to module, log wastage, search menu...</span>
+          </span>
+          <kbd class="rounded-md border border-ivory-border bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Ctrl K</kbd>
+        </button>
+
+        <!-- Right: Role, Notifications, Dark Mode, Reset Demo -->
+        <div class="flex items-center gap-2">
+          <!-- Role Switcher -->
+          <div class="hidden items-center gap-1.5 rounded-xl border border-ivory-border bg-ivory-soft px-2.5 py-1.5 dark:border-slate-700 dark:bg-ink xl:flex">
+            <i data-lucide="shield-check" class="h-4 w-4 text-signal"></i>
+            <select id="role-switcher" onchange="switchRole(this.value)" class="cursor-pointer bg-transparent text-xs font-semibold text-ink focus:outline-none dark:text-ivory">
+              <option value="Owner" class="dark:bg-ink">Role: Owner</option>
+              <option value="Floor Manager" class="dark:bg-ink">Role: Floor Manager</option>
+              <option value="Cashier" class="dark:bg-ink">Role: Cashier</option>
+              <option value="Head Chef" class="dark:bg-ink">Role: Head Chef</option>
+            </select>
+          </div>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button onclick="toggleNotifications()" class="relative rounded-xl border border-ivory-border bg-white p-2 text-ink transition hover:border-signal/50 dark:border-slate-700 dark:bg-ink dark:text-ivory" title="Live Operational Alerts">
+              <i data-lucide="bell" class="h-4 w-4"></i>
+              <span id="notif-dot" class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-signal"></span>
+            </button>
+            <!-- Notifications Popover -->
+            <div id="notif-popover" class="absolute right-0 mt-2 hidden w-80 rounded-2xl border border-ivory-border bg-white p-3 shadow-float dark:border-slate-700 dark:bg-[#1C252C] z-50">
+              <div class="flex items-center justify-between border-b border-ivory-border pb-2 dark:border-slate-700">
+                <span class="text-xs font-bold uppercase tracking-wider text-ink dark:text-white">Live Alerts</span>
+                <span class="rounded-full bg-signal/10 px-2 py-0.5 font-mono text-[10px] font-bold text-signal" id="notif-count">3 Active</span>
+              </div>
+              <div id="notif-list" class="mt-2 max-h-64 space-y-2 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" class="rounded-xl border border-ivory-border bg-white p-2 text-ink transition hover:border-signal/50 dark:border-slate-700 dark:bg-ink dark:text-ivory" title="Toggle Warm Ivory / Deep Graphite">
+            <i data-lucide="moon" id="theme-icon" class="h-4 w-4"></i>
+          </button>
+
+          <!-- Reset Demo Button -->
+          <button onclick="resetDemoData()" class="hidden items-center gap-1.5 rounded-xl border border-ivory-border bg-white px-3 py-2 text-xs font-semibold text-ink transition hover:border-signal hover:text-signal dark:border-slate-700 dark:bg-ink dark:text-ivory sm:flex" title="Reset all dummy records">
+            <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+            <span>Reset Demo</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Module Viewport -->
+      <main id="main-content" class="flex-1 overflow-y-auto p-4 lg:p-6">
+        <!-- Rendered dynamically by JS -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Reusable Modal Backdrop -->
+  <div id="modal-root" class="fixed inset-0 z-[90] hidden items-center justify-center bg-ink-dark/65 p-4 backdrop-blur-sm">
+    <div id="modal-box" class="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-ivory-border bg-white p-6 shadow-float dark:border-slate-700 dark:bg-[#1C252C]">
+      <!-- Dynamic Modal Content -->
+    </div>
+  </div>
+
+  <!-- Command Palette Modal (Ctrl+K) -->
+  <div id="cmd-palette" class="fixed inset-0 z-[95] hidden items-start justify-center bg-ink-dark/60 pt-20 p-4 backdrop-blur-sm" onclick="if(event.target===this) closeCommandPalette()">
+    <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-ivory-border bg-white shadow-float dark:border-slate-700 dark:bg-[#1C252C]">
+      <div class="flex items-center gap-3 border-b border-ivory-border px-4 py-3 dark:border-slate-700">
+        <i data-lucide="search" class="h-5 w-5 text-signal"></i>
+        <input id="cmd-input" type="text" placeholder="Type a command, module, or dish..." oninput="renderCommandResults(this.value)" class="w-full bg-transparent text-sm font-medium text-ink focus:outline-none dark:text-white" />
+        <button onclick="closeCommandPalette()" class="rounded-md border border-ivory-border px-1.5 py-0.5 font-mono text-[10px] text-slate-500 dark:border-slate-700">ESC</button>
+      </div>
+      <div id="cmd-results" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    /* =========================================================================
+       1. INITIAL STATE & REALISTIC DUMMY DATA (Saffron & Ember Kitchen)
+       ========================================================================= */
+    const OUTLETS = {
+      flagship: { name: 'Flagship Bistro — Main Branch', mult: 1.0, revBase: 148650, ordersBase: 164 },
+      rooftop:  { name: 'Rooftop Lounge — Sky Deck', mult: 0.78, revBase: 115900, ordersBase: 112 },
+      cloud:    { name: 'Express Cloud Kitchen — Hub 03', mult: 0.65, revBase: 92400, ordersBase: 189 }
+    };
+
+    function getInitialState() {
+      const now = Date.now();
+      return {
+        activeTab: 'dashboard',
+        outlet: 'flagship',
+        role: 'Owner',
+        darkMode: false,
+        dashboardChannelFilter: 'All',
+        posOrderType: 'Dine-In',
+        posTableId: 'T-01',
+        posCategory: 'All',
+        posDietFilter: 'All',
+        posSearch: '',
+        posCart: [],
+        posDiscountType: 'none', // none, percent, flat, staff
+        posDiscountVal: 0,
+        posSplitCount: 1,
+        posPaymentMode: 'UPI QR',
+        kdsStationFilter: 'All',
+        invSubTab: 'ledger', // ledger, variance, po
+        invSearch: '',
+        recipeSelectedId: 'M01',
+        recipePriceDelta: 0,
+        sopShift: 'Opening',
+        liveStats: {
+          extraRevenue: 0,
+          extraOrders: 0,
+          todayWastageCost: 3420
+        },
+        // 18 Raw Materials with BOM linkage
+        inventory: [
+          { id: 'INV01', sku: 'RM-PAN-01', name: 'Malai Paneer (Fresh)', cat: 'Dairy', stock: 8.5, unit: 'kg', par: 15, cost: 340, expiry: '2026-12-28', theoreticalUsed: 11.2, actualUsed: 12.1 },
+          { id: 'INV02', sku: 'RM-CHK-02', name: 'Chicken Breast Boneless', cat: 'Poultry', stock: 14.0, unit: 'kg', par: 20, cost: 280, expiry: '2026-12-27', theoreticalUsed: 16.5, actualUsed: 17.8 },
+          { id: 'INV03', sku: 'RM-BUT-03', name: 'Amul Pasteurised Butter', cat: 'Dairy', stock: 4.2, unit: 'kg', par: 10, cost: 560, expiry: '2027-02-15', theoreticalUsed: 5.8, actualUsed: 6.4 },
+          { id: 'INV04', sku: 'RM-RIC-04', name: 'Aged Royal Basmati Rice', cat: 'Grains', stock: 42.0, unit: 'kg', par: 35, cost: 135, expiry: '2027-08-20', theoreticalUsed: 22.0, actualUsed: 22.4 },
+          { id: 'INV05', sku: 'RM-CRM-05', name: 'Fresh Cooking Cream', cat: 'Dairy', stock: 3.5, unit: 'L', par: 8, cost: 220, expiry: '2026-12-27', theoreticalUsed: 4.5, actualUsed: 5.1 },
+          { id: 'INV06', sku: 'RM-TOM-06', name: 'Hybrid Red Tomatoes', cat: 'Produce', stock: 18.0, unit: 'kg', par: 25, cost: 48, expiry: '2026-12-29', theoreticalUsed: 19.0, actualUsed: 21.5 },
+          { id: 'INV07', sku: 'RM-ONI-07', name: 'Nashik Red Onions', cat: 'Produce', stock: 34.0, unit: 'kg', par: 30, cost: 42, expiry: '2027-01-10', theoreticalUsed: 24.0, actualUsed: 25.0 },
+          { id: 'INV08', sku: 'RM-MIR-08', name: 'Kashmiri Lal Mirch Powder', cat: 'Spices', stock: 2.1, unit: 'kg', par: 4, cost: 680, expiry: '2027-06-01', theoreticalUsed: 0.9, actualUsed: 1.0 },
+          { id: 'INV09', sku: 'RM-OIL-09', name: 'Refined Sunflower Oil', cat: 'Oils', stock: 28.0, unit: 'L', par: 30, cost: 145, expiry: '2027-05-12', theoreticalUsed: 12.0, actualUsed: 13.2 },
+          { id: 'INV10', sku: 'RM-FLR-10', name: 'Tandoori Maida Flour', cat: 'Grains', stock: 26.0, unit: 'kg', par: 25, cost: 46, expiry: '2027-03-18', theoreticalUsed: 14.5, actualUsed: 15.0 },
+          { id: 'INV11', sku: 'RM-DAL-11', name: 'Whole Black Urad Dal', cat: 'Pulses', stock: 16.0, unit: 'kg', par: 15, cost: 148, expiry: '2027-09-01', theoreticalUsed: 6.2, actualUsed: 6.5 },
+          { id: 'INV12', sku: 'RM-MUT-12', name: 'Mutton Curry Cut (Fresh)', cat: 'Meat', stock: 5.5, unit: 'kg', par: 12, cost: 740, expiry: '2026-12-27', theoreticalUsed: 8.0, actualUsed: 8.4 },
+          { id: 'INV13', sku: 'RM-CAS-13', name: 'Broken Cashew Nuts (W320)', cat: 'Dry Fruits', stock: 2.4, unit: 'kg', par: 5, cost: 820, expiry: '2027-04-22', theoreticalUsed: 1.6, actualUsed: 1.9 },
+          { id: 'INV14', sku: 'RM-GAR-14', name: 'Ginger Garlic Paste', cat: 'Produce', stock: 6.0, unit: 'kg', par: 8, cost: 160, expiry: '2026-12-30', theoreticalUsed: 4.1, actualUsed: 4.3 },
+          { id: 'INV15', sku: 'RM-SAF-15', name: 'Kashmiri Saffron Strands', cat: 'Spices', stock: 0.08, unit: 'kg', par: 0.1, cost: 185000, expiry: '2027-11-01', theoreticalUsed: 0.01, actualUsed: 0.012 },
+          { id: 'INV16', sku: 'RM-MIN-16', name: 'Fresh Mint & Coriander', cat: 'Produce', stock: 2.8, unit: 'kg', par: 5, cost: 90, expiry: '2026-12-27', theoreticalUsed: 3.0, actualUsed: 3.8 },
+          { id: 'INV17', sku: 'RM-LIM-17', name: 'Fresh Limes & Lemons', cat: 'Produce', stock: 4.5, unit: 'kg', par: 6, cost: 110, expiry: '2026-12-31', theoreticalUsed: 2.2, actualUsed: 2.4 },
+          { id: 'INV18', sku: 'RM-GUL-18', name: 'Khoya / Mawa (Dessert)', cat: 'Dairy', stock: 3.2, unit: 'kg', par: 6, cost: 420, expiry: '2026-12-28', theoreticalUsed: 2.8, actualUsed: 3.0 }
+        ],
+        // Menu Items with BOM recipes & BCG Matrix metrics
+        menu: [
+          { id: 'M01', name: 'Smoked Paneer Tikka', cat: 'Tandoor', price: 340, veg: true, prep: 14, station: 'Tandoor & Grill', popularity: 92, bom: [{ invId: 'INV01', qty: 0.22 }, { invId: 'INV03', qty: 0.03 }, { invId: 'INV08', qty: 0.01 }] },
+          { id: 'M02', name: 'Murgh Malai Kebab', cat: 'Tandoor', price: 390, veg: false, prep: 16, station: 'Tandoor & Grill', popularity: 88, bom: [{ invId: 'INV02', qty: 0.24 }, { invId: 'INV05', qty: 0.05 }, { invId: 'INV13', qty: 0.02 }] },
+          { id: 'M03', name: 'Ember Dal Makhani', cat: 'Main Course', price: 320, veg: true, prep: 10, station: 'Curry & Mains', popularity: 96, bom: [{ invId: 'INV11', qty: 0.14 }, { invId: 'INV03', qty: 0.06 }, { invId: 'INV05', qty: 0.04 }, { invId: 'INV06', qty: 0.12 }] },
+          { id: 'M04', name: 'Old Delhi Butter Chicken', cat: 'Main Course', price: 460, veg: false, prep: 15, station: 'Curry & Mains', popularity: 95, bom: [{ invId: 'INV02', qty: 0.25 }, { invId: 'INV03', qty: 0.05 }, { invId: 'INV06', qty: 0.18 }, { invId: 'INV05', qty: 0.05 }] },
+          { id: 'M05', name: 'Paneer Lababdar', cat: 'Main Course', price: 370, veg: true, prep: 12, station: 'Curry & Mains', popularity: 84, bom: [{ invId: 'INV01', qty: 0.20 }, { invId: 'INV06', qty: 0.15 }, { invId: 'INV13', qty: 0.03 }] },
+          { id: 'M06', name: 'Rogan Josh Kashmir', cat: 'Main Course', price: 540, veg: false, prep: 18, station: 'Curry & Mains', popularity: 54, bom: [{ invId: 'INV12', qty: 0.26 }, { invId: 'INV07', qty: 0.12 }, { invId: 'INV08', qty: 0.02 }] },
+          { id: 'M07', name: 'Awadhi Dum Biryani (Veg)', cat: 'Biryani', price: 360, veg: true, prep: 14, station: 'Curry & Mains', popularity: 72, bom: [{ invId: 'INV04', qty: 0.22 }, { invId: 'INV01', qty: 0.10 }, { invId: 'INV07', qty: 0.08 }] },
+          { id: 'M08', name: 'Hyderabadi Chicken Biryani', cat: 'Biryani', price: 440, veg: false, prep: 16, station: 'Curry & Mains', popularity: 91, bom: [{ invId: 'INV04', qty: 0.24 }, { invId: 'INV02', qty: 0.22 }, { invId: 'INV07', qty: 0.10 }] },
+          { id: 'M09', name: 'Garlic Butter Naan', cat: 'Breads', price: 95, veg: true, prep: 6, station: 'Tandoor & Grill', popularity: 98, bom: [{ invId: 'INV10', qty: 0.11 }, { invId: 'INV03', qty: 0.02 }] },
+          { id: 'M10', name: 'Truffle Laccha Paratha', cat: 'Breads', price: 120, veg: true, prep: 7, station: 'Tandoor & Grill', popularity: 48, bom: [{ invId: 'INV10', qty: 0.12 }, { invId: 'INV03', qty: 0.03 }] },
+          { id: 'M11', name: 'Crispy Lotus Stem Chilli', cat: 'Starters', price: 295, veg: true, prep: 11, station: 'Curry & Mains', popularity: 64, bom: [{ invId: 'INV09', qty: 0.08 }, { invId: 'INV07', qty: 0.06 }] },
+          { id: 'M12', name: 'Smoked Mint Mojito', cat: 'Beverages', price: 185, veg: true, prep: 4, station: 'Bar & Beverages', popularity: 82, bom: [{ invId: 'INV16', qty: 0.03 }, { invId: 'INV17', qty: 0.05 }] },
+          { id: 'M13', name: 'Saffron Pistachio Lassi', cat: 'Beverages', price: 210, veg: true, prep: 5, station: 'Bar & Beverages', popularity: 42, bom: [{ invId: 'INV05', qty: 0.08 }, { invId: 'INV13', qty: 0.02 }] },
+          { id: 'M14', name: 'Warm Gulab Jamun (2 pcs)', cat: 'Desserts', price: 165, veg: true, prep: 5, station: 'Curry & Mains', popularity: 79, bom: [{ invId: 'INV18', qty: 0.09 }, { invId: 'INV09', qty: 0.04 }] }
+        ],
+        // 12 Floor Plan Tables
+        tables: [
+          { id: 'T-01', zone: 'Main Dining Hall', cap: 4, status: 'Occupied', bill: 1840, startTime: now - 38 * 60000, server: 'Rohan M.' },
+          { id: 'T-02', zone: 'Main Dining Hall', cap: 2, status: 'Vacant', bill: 0, startTime: null, server: 'Rohan M.' },
+          { id: 'T-03', zone: 'Main Dining Hall', cap: 4, status: 'Bill Printed', bill: 2620, startTime: now - 54 * 60000, server: 'Priya S.' },
+          { id: 'T-04', zone: 'Main Dining Hall', cap: 6, status: 'Occupied', bill: 4190, startTime: now - 72 * 60000, server: 'Priya S.' },
+          { id: 'T-05', zone: 'Main Dining Hall', cap: 4, status: 'Reserved', bill: 0, startTime: null, server: 'Amit K.' },
+          { id: 'T-06', zone: 'Main Dining Hall', cap: 2, status: 'Vacant', bill: 0, startTime: null, server: 'Amit K.' },
+          { id: 'R-01', zone: 'Rooftop Terrace', cap: 4, status: 'Occupied', bill: 2150, startTime: now - 26 * 60000, server: 'Neha V.' },
+          { id: 'R-02', zone: 'Rooftop Terrace', cap: 6, status: 'Vacant', bill: 0, startTime: null, server: 'Neha V.' },
+          { id: 'R-03', zone: 'Rooftop Terrace', cap: 4, status: 'Occupied', bill: 1490, startTime: now - 19 * 60000, server: 'Vikram D.' },
+          { id: 'R-04', zone: 'Rooftop Terrace', cap: 2, status: 'Reserved', bill: 0, startTime: null, server: 'Vikram D.' },
+          { id: 'P-01', zone: 'Private Cabins', cap: 8, status: 'Occupied', bill: 6850, startTime: now - 48 * 60000, server: 'Rohan M.' },
+          { id: 'P-02', zone: 'Private Cabins', cap: 8, status: 'Vacant', bill: 0, startTime: null, server: 'Priya S.' }
+        ],
+        reservations: [
+          { id: 'RES-101', guest: 'Ananya Deshmukh', pax: 4, time: '7:30 PM', phone: '+91 98231 44510', table: 'T-05', note: 'Anniversary — complimentary dessert' },
+          { id: 'RES-102', guest: 'Rajeshwari & Family', pax: 6, time: '8:00 PM', phone: '+91 98112 77821', table: 'Unassigned', note: 'Prefer Rooftop Terrace' },
+          { id: 'RES-103', guest: 'Siddharth Malhotra', pax: 2, time: '8:15 PM', phone: '+91 99001 23190', table: 'R-04', note: 'Window seat requested' }
+        ],
+        // Live KDS Tickets
+        kots: [
+          {
+            id: 'KOT-408', source: 'Dine-In', ref: 'T-04', station: 'Tandoor & Grill', createdAt: now - 19 * 60000,
+            items: [
+              { name: 'Smoked Paneer Tikka', qty: 2, note: 'Extra spicy', done: true },
+              { name: 'Murgh Malai Kebab', qty: 1, note: '', done: false },
+              { name: 'Garlic Butter Naan', qty: 4, note: 'Crisp', done: false }
+            ]
+          },
+          {
+            id: 'KOT-409', source: 'Zomato', ref: '#ZOM-8821', station: 'Curry & Mains', createdAt: now - 11 * 60000,
+            items: [
+              { name: 'Old Delhi Butter Chicken', qty: 1, note: 'Less sweet', done: false },
+              { name: 'Ember Dal Makhani', qty: 1, note: '', done: true }
+            ]
+          },
+          {
+            id: 'KOT-410', source: 'Dine-In', ref: 'R-01', station: 'Bar & Beverages', createdAt: now - 4 * 60000,
+            items: [
+              { name: 'Smoked Mint Mojito', qty: 3, note: 'Less ice', done: false },
+              { name: 'Saffron Pistachio Lassi', qty: 1, note: '', done: false }
+            ]
+          }
+        ],
+        bumpedKots: [],
+        // Wastage Audit Log
+        wastageLogs: [
+          { id: 'WST-901', time: 'Today, 02:15 PM', item: 'Malai Paneer (Fresh)', qty: 1.5, unit: 'kg', cost: 510, reason: 'Spoilage / Expired', station: 'Cold Storage', staff: 'Chef Manoj', note: 'Chiller door left slightly ajar overnight' },
+          { id: 'WST-902', time: 'Today, 01:40 PM', item: 'Ember Dal Makhani', qty: 2.0, unit: 'portions', cost: 240, reason: 'Over-Preparation', station: 'Curry & Mains', staff: 'Sous Chef Kabir', note: 'Lunch batch excess' },
+          { id: 'WST-903', time: 'Today, 12:55 PM', item: 'Fresh Cooking Cream', qty: 1.0, unit: 'L', cost: 220, reason: 'Handling / Spillage', station: 'Curry & Mains', staff: 'Helper Raju', note: 'Dropped during prep rush' },
+          { id: 'WST-904', time: 'Yesterday, 09:30 PM', item: 'Chicken Breast Boneless', qty: 1.8, unit: 'kg', cost: 504, reason: 'Burnt / Kitchen Error', station: 'Tandoor & Grill', staff: 'Chef Iqbal', note: 'Skewers over-charred during peak' },
+          { id: 'WST-905', time: 'Yesterday, 08:10 PM', item: 'Hybrid Red Tomatoes', qty: 4.5, unit: 'kg', cost: 216, reason: 'Trimming Loss', station: 'Prep Counter', staff: 'Helper Raju', note: 'Bruised crate from morning delivery' }
+        ],
+        // Vendors & Purchase Orders
+        vendors: [
+          { id: 'V01', name: 'Sahyadri Fresh Dairy Co.', cat: 'Dairy & Paneer', rating: 4.8, leadTime: 'Next Morning', phone: '+91 98200 11223' },
+          { id: 'V02', name: 'Deccan Prime Poultry & Meats', cat: 'Poultry & Meat', rating: 4.6, leadTime: 'Same Day (4h)', phone: '+91 98200 44556' },
+          { id: 'V03', name: 'Royal Spice & Grain Traders', cat: 'Spices, Rice & Oils', rating: 4.9, leadTime: '24 Hours', phone: '+91 98200 77889' }
+        ],
+        purchaseOrders: [
+          { id: 'PO-2026-089', vendor: 'Sahyadri Fresh Dairy Co.', date: '26 Dec 2026', itemsCount: 3, total: 8450, status: 'Pending', items: [{ invId: 'INV01', name: 'Malai Paneer (Fresh)', qty: 10 }, { invId: 'INV03', name: 'Amul Pasteurised Butter', qty: 6 }] },
+          { id: 'PO-2026-088', vendor: 'Royal Spice & Grain Traders', date: '24 Dec 2026', itemsCount: 4, total: 14200, status: 'Received', items: [] }
+        ],
+        // Online Aggregators
+        onlineOrders: [
+          { id: 'ZOM-9042', platform: 'Zomato', customer: 'Karan Mehta', total: 980, commissionPct: 22, status: 'New', time: 'Just now', items: [{ id: 'M04', name: 'Old Delhi Butter Chicken', qty: 1 }, { id: 'M09', name: 'Garlic Butter Naan', qty: 3 }, { id: 'M03', name: 'Ember Dal Makhani', qty: 1 }] },
+          { id: 'SWG-4419', platform: 'Swiggy', customer: 'Meera Iyer', total: 730, commissionPct: 24, status: 'Preparing', time: '8 min ago', items: [{ id: 'M08', name: 'Hyderabadi Chicken Biryani', qty: 1 }, { id: 'M11', name: 'Crispy Lotus Stem Chilli', qty: 1 }] },
+          { id: 'WEB-1108', platform: 'Direct Web', customer: 'Arjun Kapoor', total: 1120, commissionPct: 0, status: 'Ready', time: '16 min ago', items: [{ id: 'M01', name: 'Smoked Paneer Tikka', qty: 2 }, { id: 'M05', name: 'Paneer Lababdar', qty: 1 }] }
+        ],
+        // CRM Guests
+        guests: [
+          { id: 'G01', name: 'Vikramaditya Rao', phone: '+91 98220 11902', tier: 'Platinum', visits: 28, spend: 68400, fav: 'Old Delhi Butter Chicken', points: 3420, lastVisit: '2 days ago' },
+          { id: 'G02', name: 'Nandini Kulkarni', phone: '+91 98111 45210', tier: 'Gold', visits: 14, spend: 31200, fav: 'Ember Dal Makhani', points: 1560, lastVisit: '5 days ago' },
+          { id: 'G03', name: 'Rohan Malhotra', phone: '+91 99230 88712', tier: 'At-Risk', visits: 9, spend: 22800, fav: 'Smoked Paneer Tikka', points: 940, lastVisit: '42 days ago' },
+          { id: 'G04', name: 'Sneha Chatterjee', phone: '+91 98450 66123', tier: 'Regular', visits: 6, spend: 11450, fav: 'Hyderabadi Chicken Biryani', points: 520, lastVisit: '1 week ago' },
+          { id: 'G05', name: 'Devansh Singhania', phone: '+91 98201 99341', tier: 'At-Risk', visits: 11, spend: 29500, fav: 'Rogan Josh Kashmir', points: 1180, lastVisit: '38 days ago' }
+        ],
+        // Staff & SOPs
+        staff: [
+          { id: 'S01', name: 'Chef Manoj Verma', role: 'Head Chef', shift: '11:00 AM – 10:30 PM', clockedIn: true, salesOrKots: '142 KOTs', rating: '98% SLA' },
+          { id: 'S02', name: 'Sous Chef Kabir', role: 'Sous Chef', shift: '12:00 PM – 11:00 PM', clockedIn: true, salesOrKots: '98 KOTs', rating: '95% SLA' },
+          { id: 'S03', name: 'Priya Sharma', role: 'Floor Captain', shift: '11:30 AM – 10:30 PM', clockedIn: true, salesOrKots: '₹42,800', rating: '4.9 ★' },
+          { id: 'S04', name: 'Rohan Mehta', role: 'Senior Server', shift: '01:00 PM – 11:30 PM', clockedIn: true, salesOrKots: '₹34,150', rating: '4.8 ★' },
+          { id: 'S05', name: 'Neha Verma', role: 'Cashier / POS', shift: '11:00 AM – 09:00 PM', clockedIn: false, salesOrKots: '₹86,400', rating: '0 Errors' }
+        ],
+        sops: {
+          Opening: [
+            { id: 'SOP1', task: 'Cold Storage & Chiller Temp Check (< 4°C)', owner: 'Chef Manoj', done: true },
+            { id: 'SOP2', task: 'Verify Morning Dairy & Produce GRN Weights', owner: 'Sous Chef Kabir', done: true },
+            { id: 'SOP3', task: 'POS Terminal Float Cash Tally (₹5,000)', owner: 'Neha Verma', done: true },
+            { id: 'SOP4', task: 'Tandoor Pre-heat & Exhaust Hood Check', owner: 'Chef Iqbal', done: false }
+          ],
+          'Mid-Shift': [
+            { id: 'SOP5', task: 'Fryer Oil Quality & TPM Reading (< 24%)', owner: 'Sous Chef Kabir', done: true },
+            { id: 'SOP6', task: 'Mid-day Wastage Bin Weighing & Log Entry', owner: 'Chef Manoj', done: false },
+            { id: 'SOP7', task: 'Restroom & Dining Hall Hygiene Audit', owner: 'Priya Sharma', done: true }
+          ],
+          Closing: [
+            { id: 'SOP8', task: 'Final Wastage Reconciliation & Sign-off', owner: 'Chef Manoj', done: false },
+            { id: 'SOP9', task: 'Cash Drawer vs UPI/Card Settlement Tally', owner: 'Neha Verma', done: false },
+            { id: 'SOP10', task: 'Gas Valves Shut-off & Deep Clean Checklist', owner: 'Sous Chef Kabir', done: false }
+          ]
+        }
+      };
+    }
+
+    let state = getInitialState();
+    const chartInstances = {};
+
+    /* =========================================================================
+       2. UTILITIES & HELPERS
+       ========================================================================= */
+    const fmtINR = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+    function destroyCharts() {
+      Object.keys(chartInstances).forEach((key) => {
+        if (chartInstances[key]) {
+          chartInstances[key].destroy();
+          delete chartInstances[key];
+        }
+      });
+    }
+
+    function showToast(title, message = '', type = 'success') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now();
+      const colors = {
+        success: 'border-l-4 border-l-emerald-500 bg-white dark:bg-[#1C252C]',
+        signal:  'border-l-4 border-l-signal bg-white dark:bg-[#1C252C]',
+        warning: 'border-l-4 border-l-amber-500 bg-white dark:bg-[#1C252C]',
+        info:    'border-l-4 border-l-sage bg-white dark:bg-[#1C252C]'
+      };
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `pointer-events-auto rounded-xl border border-ivory-border p-3.5 shadow-float transition-all duration-300 dark:border-slate-700 ${colors[type] || colors.info}`;
+      el.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold text-ink dark:text-white">${title}</p>
+            ${message ? `<p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">${message}</p>` : ''}
+          </div>
+          <button onclick="document.getElementById('${id}')?.remove()" class="text-slate-400 hover:text-ink dark:hover:text-white">
+            <i data-lucide="x" class="h-3.5 w-3.5"></i>
+          </button>
+        </div>
+      `;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(12px)';
+        setTimeout(() => el.remove(), 300);
+      }, 4200);
+    }
+
+    function openModal(htmlContent, maxWidth = 'max-w-lg') {
+      const root = document.getElementById('modal-root');
+      const box = document.getElementById('modal-box');
+      box.className = `relative max-h-[90vh] w-full ${maxWidth} overflow-y-auto rounded-2xl border border-ivory-border bg-white p-6 shadow-float dark:border-slate-700 dark:bg-[#1C252C]`;
+      box.innerHTML = htmlContent;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+    }
+
+    function toggleMobileSidebar(show) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('mobile-backdrop');
+      if (show) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function toggleTheme() {
+      state.darkMode = !state.darkMode;
+      document.documentElement.classList.toggle('dark', state.darkMode);
+      const icon = document.getElementById('theme-icon');
+      icon.setAttribute('data-lucide', state.darkMode ? 'sun' : 'moon');
+      lucide.createIcons();
+      renderMain(); // re-render charts for dark/light colors
+    }
+
+    function switchOutlet(outletKey) {
+      state.outlet = outletKey;
+      showToast('Outlet Switched', `Now viewing live telemetry for ${OUTLETS[outletKey].name}`, 'info');
+      renderMain();
+    }
+
+    function switchRole(role) {
+      state.role = role;
+      showToast('Active Role Updated', `Permissions & view adapted for ${role}`, 'info');
+    }
+
+    function resetDemoData() {
+      const keepDark = state.darkMode;
+      state = getInitialState();
+      state.darkMode = keepDark;
+      document.getElementById('outlet-switcher').value = 'flagship';
+      document.getElementById('role-switcher').value = 'Owner';
+      showToast('Demo Data Reset', 'All orders, KOTs, inventory & wastage logs restored to baseline.', 'signal');
+      renderAll();
+    }
+
+    function getInvStatus(item) {
+      const ratio = item.stock / item.par;
+      if (ratio <= 0.35) return { label: 'Critical', cls: 'bg-red-500/15 text-red-600 dark:text-red-400' };
+      if (ratio <= 0.65) return { label: 'Low Stock', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' };
+      if (item.expiry <= '2026-12-28') return { label: 'Expiring Soon', cls: 'bg-signal/15 text-signal' };
+      return { label: 'Healthy', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' };
+    }
+
+    function deductBOMForItems(cartItems) {
+      let deductedNames = [];
+      cartItems.forEach((ci) => {
+        const menuDish = state.menu.find((m) => m.id === ci.id);
+        if (!menuDish || !menuDish.bom) return;
+        menuDish.bom.forEach((ing) => {
+          const inv = state.inventory.find((i) => i.id === ing.invId);
+          if (inv) {
+            const totalQty = ing.qty * ci.qty;
+            inv.stock = Math.max(0, +(inv.stock - totalQty).toFixed(2));
+            inv.theoreticalUsed = +(inv.theoreticalUsed + totalQty).toFixed(2);
+            inv.actualUsed = +(inv.actualUsed + totalQty).toFixed(2);
+            if (!deductedNames.includes(inv.name)) deductedNames.push(inv.name);
+          }
+        });
+      });
+      return deductedNames;
+    }
+
+    /* =========================================================================
+       3. NAVIGATION & NOTIFICATIONS
+       ========================================================================= */
+    const NAV_ITEMS = [
+      { id: 'dashboard',  label: 'Command Center',     icon: 'layout-dashboard' },
+      { id: 'pos',        label: 'Smart POS & Billing', icon: 'monitor-smartphone' },
+      { id: 'floor',      label: 'Floor Plan & Tables', icon: 'armchair' },
+      { id: 'kds',        label: 'Kitchen Display (KDS)', icon: 'flame', badgeFn: () => state.kots.length },
+      { id: 'inventory',  label: 'Inventory & POs',     icon: 'package', badgeFn: () => state.inventory.filter(i => i.stock / i.par <= 0.65).length },
+      { id: 'wastage',    label: 'Wastage & Loss Hub',  icon: 'trash-2' },
+      { id: 'recipes',    label: 'Recipe & Menu Matrix',icon: 'chef-hat' },
+      { id: 'online',     label: 'Online Aggregators',  icon: 'bike', badgeFn: () => state.onlineOrders.filter(o => o.status === 'New').length },
+      { id: 'crm',        label: 'CRM & Loyalty',       icon: 'users' },
+      { id: 'staff',      label: 'Staff & Daily SOPs',  icon: 'clipboard-check' }
+    ];
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = NAV_ITEMS.map((item) => {
+        const active = state.activeTab === item.id;
+        const badge = item.badgeFn ? item.badgeFn() : 0;
+        return `
+          <button onclick="navigate('${item.id}')" class="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+            active
+              ? 'bg-ink text-white shadow-sm dark:bg-signal dark:text-white'
+              : 'text-slate-600 hover:bg-ivory hover:text-ink dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+          }">
+            <span class="flex items-center gap-3">
+              <i data-lucide="${item.icon}" class="h-4 w-4 ${active ? 'text-signal dark:text-white' : 'text-sage'}"></i>
+              <span>${item.label}</span>
+            </span>
+            ${badge > 0 ? `<span class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${active ? 'bg-white/20 text-white' : 'bg-signal/15 text-signal'}">${badge}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function navigate(tabId) {
+      state.activeTab = tabId;
+      toggleMobileSidebar(false);
+      renderAll();
+    }
+
+    function toggleNotifications() {
+      const pop = document.getElementById('notif-popover');
+      pop.classList.toggle('hidden');
+      renderNotifications();
+    }
+
+    function renderNotifications() {
+      const lowItems = state.inventory.filter(i => i.stock / i.par <= 0.65);
+      const overdueKots = state.kots.filter(k => (Date.now() - k.createdAt) > 15 * 60000);
+      const alerts = [
+        ...overdueKots.map(k => ({ title: `Overdue KOT: ${k.id} (${k.ref})`, desc: `Waiting ${Math.floor((Date.now() - k.createdAt)/60000)} mins at ${k.station}`, tab: 'kds', color: 'text-red-500' })),
+        ...lowItems.slice(0, 3).map(i => ({ title: `Low Stock: ${i.name}`, desc: `Only ${i.stock} ${i.unit} left (Par: ${i.par} ${i.unit})`, tab: 'inventory', color: 'text-amber-500' }))
+      ];
+      document.getElementById('notif-count').textContent = `${alerts.length} Active`;
+      document.getElementById('notif-list').innerHTML = alerts.length
+        ? alerts.map(a => `
+            <div onclick="document.getElementById('notif-popover').classList.add('hidden'); navigate('${a.tab}')" class="cursor-pointer rounded-xl border border-ivory-border bg-ivory-soft p-2.5 transition hover:border-signal/50 dark:border-slate-700 dark:bg-ink">
+              <p class="text-xs font-bold ${a.color}">${a.title}</p>
+              <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">${a.desc}</p>
+            </div>
+          `).join('')
+        : '<p class="py-4 text-center text-xs text-slate-400">All operations running smoothly.</p>';
+    }
+
+    /* =========================================================================
+       4. COMMAND PALETTE (CTRL+K)
+       ========================================================================= */
+    function openCommandPalette() {
+      const cp = document.getElementById('cmd-palette');
+      cp.classList.remove('hidden');
+      cp.classList.add('flex');
+      const input = document.getElementById('cmd-input');
+      input.value = '';
+      renderCommandResults('');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeCommandPalette() {
+      const cp = document.getElementById('cmd-palette');
+      cp.classList.add('hidden');
+      cp.classList.remove('flex');
+    }
+
+    function renderCommandResults(q) {
+      const query = q.toLowerCase().trim();
+      const actions = [
+        { label: 'New POS Order', sub: 'Open Smart POS Terminal', icon: 'plus-circle', fn: () => navigate('pos') },
+        { label: 'Log Wastage Entry', sub: 'Open Wastage & Loss Prevention Modal', icon: 'trash-2', fn: () => { navigate('wastage'); setTimeout(openWastageModal, 100); } },
+        { label: 'Simulate Incoming Zomato Order', sub: 'Trigger live aggregator demo order', icon: 'bike', fn: () => { navigate('online'); simulateOnlineOrder(); } },
+        { label: 'Auto-Generate Low Stock PO', sub: 'Create Purchase Order for critical items', icon: 'file-plus', fn: () => { state.invSubTab = 'po'; navigate('inventory'); } },
+        ...NAV_ITEMS.map(n => ({ label: `Go to ${n.label}`, sub: 'Module', icon: n.icon, fn: () => navigate(n.id) }))
+      ];
+      const filtered = actions.filter(a => a.label.toLowerCase().includes(query) || a.sub.toLowerCase().includes(query));
+      document.getElementById('cmd-results').innerHTML = filtered.map((a, idx) => `
+        <button onclick="window.__cmdFns[${idx}](); closeCommandPalette();" class="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition hover:bg-ivory dark:hover:bg-slate-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="${a.icon}" class="h-4 w-4 text-signal"></i>
+            <div>
+              <p class="text-sm font-semibold text-ink dark:text-white">${a.label}</p>
+              <p class="text-[11px] text-slate-500">${a.sub}</p>
+            </div>
+          </div>
+          <i data-lucide="corner-down-left" class="h-3.5 w-3.5 text-slate-400"></i>
+        </button>
+      `).join('');
+      window.__cmdFns = filtered.map(a => a.fn);
+      lucide.createIcons();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCommandPalette();
+      } else if (e.key === 'Escape') {
+        closeCommandPalette();
+        closeModal();
+      }
+    });
+
+    /* =========================================================================
+       5. MODULE 1: EXECUTIVE COMMAND CENTER (DASHBOARD)
+       ========================================================================= */
+    function renderDashboard() {
+      const out = OUTLETS[state.outlet];
+      const grossRev = Math.round(out.revBase * out.mult) + state.liveStats.extraRevenue;
+      const totalOrders = Math.round(out.ordersBase * out.mult) + state.liveStats.extraOrders;
+      const aov = Math.round(grossRev / totalOrders);
+      const wastageCost = Math.round(state.liveStats.todayWastageCost * out.mult);
+      const wastagePct = ((wastageCost / grossRev) * 100).toFixed(2);
+      const foodCostPct = (27.4 + (wastageCost / grossRev) * 100).toFixed(1);
+      const netProfit = Math.round(grossRev * 0.245 - wastageCost);
+
+      return `
+        <div class="animate-view space-y-6">
+          <!-- Header & Quick Actions -->
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h1 class="text-2xl font-extrabold tracking-tight text-ink dark:text-white">Executive Command Center</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Real-time P&amp;L, kitchen velocity, and loss-prevention telemetry for <span class="font-semibold text-ink dark:text-ivory">${out.name}</span></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="navigate('pos')" class="inline-flex items-center gap-2 rounded-xl bg-signal px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-signal-hover">
+                <i data-lucide="plus" class="h-4 w-4"></i> New POS Order
+              </button>
+              <button onclick="navigate('wastage'); setTimeout(openWastageModal, 80)" class="inline-flex items-center gap-2 rounded-xl border border-ivory-border bg-white px-3.5 py-2.5 text-xs font-bold text-ink transition hover:border-signal dark:border-slate-700 dark:bg-[#1C252C] dark:text-white">
+                <i data-lucide="trash-2" class="h-4 w-4 text-signal"></i> Log Wastage
+              </button>
+              <button onclick="navigate('online'); simulateOnlineOrder();" class="inline-flex items-center gap-2 rounded-xl border border-ivory-border bg-white px-3.5 py-2.5 text-xs font-bold text-ink transition hover:border-sage dark:border-slate-700 dark:bg-[#1C252C] dark:text-white">
+                <i data-lucide="zap" class="h-4 w-4 text-amber-500"></i> Fire Test Online Order
+              </button>
+            </div>
+          </div>
+
+          <!-- Bento KPI Row -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            ${kpiCard('Today\'s Gross Revenue', fmtINR(grossRev), '+14.2% vs yest', 'emerald', 'indian-rupee')}
+            ${kpiCard('Live Orders & AOV', `${totalOrders} <span class="text-sm font-normal text-slate-400">· ${fmtINR(aov)}</span>`, '+8.6% orders', 'emerald', 'shopping-bag')}
+            ${kpiCard('Real-Time Food Cost', `${foodCostPct}%`, 'Target < 30.0%', foodCostPct < 30 ? 'emerald' : 'amber', 'pie-chart')}
+            ${kpiCard('Wastage Cost Today', fmtINR(wastageCost), `${wastagePct}% of sales`, 'signal', 'flame')}
+            ${kpiCard('Net Profit Estimate', fmtINR(netProfit), '24.5% EBITDA est', 'sage', 'trending-up')}
+          </div>
+
+          <!-- Main Charts & AI Operations Pulse -->
+          <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <!-- Hourly Sales Combo Chart -->
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C] xl:col-span-2">
+              <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold text-ink dark:text-white">Hourly Revenue &amp; Order Velocity</h2>
+                  <p class="text-xs text-slate-500">Live sync across Dine-In, Zomato, Swiggy &amp; Takeaway</p>
+                </div>
+                <div class="flex gap-1 rounded-xl bg-ivory-soft p-1 dark:bg-ink">
+                  ${['All', 'Dine-In', 'Zomato', 'Swiggy'].map(ch => `
+                    <button onclick="state.dashboardChannelFilter='${ch}'; renderMain();" class="rounded-lg px-2.5 py-1 text-xs font-semibold transition ${state.dashboardChannelFilter === ch ? 'bg-white text-ink shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-ink dark:text-slate-400'}">${ch}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="h-64 w-full">
+                <canvas id="dash-hourly-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- AI Operations Pulse -->
+            <div class="flex flex-col justify-between rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+              <div>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-signal/15 text-signal">
+                      <i data-lucide="sparkles" class="h-4 w-4"></i>
+                    </span>
+                    <h2 class="text-base font-bold text-ink dark:text-white">AI Operations Pulse</h2>
+                  </div>
+                  <span class="rounded-full bg-sage/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sage">LIVE AI</span>
+                </div>
+                <div class="mt-4 space-y-3">
+                  <div class="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3">
+                    <p class="text-xs font-bold text-ink dark:text-white">Paneer Stock Depletion Alert</p>
+                    <p class="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Malai Paneer projected to run out by 8:30 PM at current dinner velocity.</p>
+                    <button onclick="state.invSubTab='po'; navigate('inventory')" class="mt-2 text-[11px] font-bold text-signal hover:underline">Auto-Draft PO Now →</button>
+                  </div>
+                  <div class="rounded-xl border border-signal/25 bg-signal/5 p-3">
+                    <p class="text-xs font-bold text-ink dark:text-white">Tandoor Prep Wastage +18%</p>
+                    <p class="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Over-charring &amp; excess marination logged 3 times this week.</p>
+                    <button onclick="navigate('wastage')" class="mt-2 text-[11px] font-bold text-signal hover:underline">Inspect Wastage Log →</button>
+                  </div>
+                  <div class="rounded-xl border border-sage/30 bg-sage/10 p-3">
+                    <p class="text-xs font-bold text-ink dark:text-white">Table T-04 Dwell Time: 72 mins</p>
+                    <p class="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Bill ₹4,190. Suggest complimentary Gulab Jamun or dessert upsell.</p>
+                    <button onclick="navigate('floor')" class="mt-2 text-[11px] font-bold text-sage-dark dark:text-sage hover:underline">Open Floor Plan →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Revenue by Channel + Top Dishes -->
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+              <h2 class="text-base font-bold text-ink dark:text-white">Revenue by Channel</h2>
+              <p class="text-xs text-slate-500">Direct vs Aggregator share</p>
+              <div class="mt-4 h-52 w-full">
+                <canvas id="dash-channel-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C] lg:col-span-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-base font-bold text-ink dark:text-white">Top Performing Stars</h2>
+                  <p class="text-xs text-slate-500">Highest contribution margin dishes today</p>
+                </div>
+                <button onclick="navigate('recipes')" class="text-xs font-bold text-signal hover:underline">View Menu Matrix →</button>
+              </div>
+              <div class="mt-4 overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-ivory-border text-[11px] uppercase text-slate-400 dark:border-slate-700">
+                    <tr>
+                      <th class="pb-2 font-semibold">Dish</th>
+                      <th class="pb-2 font-semibold">Category</th>
+                      <th class="pb-2 font-semibold">Sold</th>
+                      <th class="pb-2 font-semibold">Food Cost %</th>
+                      <th class="pb-2 text-right font-semibold">Revenue</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-ivory-border dark:divide-slate-800">
+                    ${[
+                      { name: 'Old Delhi Butter Chicken', cat: 'Main Course', sold: 46, fc: '26.2%', rev: 21160 },
+                      { name: 'Ember Dal Makhani', cat: 'Main Course', sold: 52, fc: '19.4%', rev: 16640 },
+                      { name: 'Hyderabadi Chicken Biryani', cat: 'Biryani', sold: 34, fc: '24.8%', rev: 14960 },
+                      { name: 'Smoked Paneer Tikka', cat: 'Tandoor', sold: 39, fc: '28.1%', rev: 13260 }
+                    ].map(d => `
+                      <tr class="hover:bg-ivory-soft dark:hover:bg-slate-800/40">
+                        <td class="py-3 font-bold text-ink dark:text-white">${d.name}</td>
+                        <td class="py-3 text-slate-500">${d.cat}</td>
+                        <td class="py-3 font-mono font-semibold">${d.sold}</td>
+                        <td class="py-3"><span class="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">${d.fc}</span></td>
+                        <td class="py-3 text-right font-mono font-bold text-ink dark:text-white">${fmtINR(d.rev)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function kpiCard(title, value, delta, tone, icon) {
+      const toneMap = {
+        emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+        signal:  'bg-signal/10 text-signal',
+        amber:   'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+        sage:    'bg-sage/15 text-sage-dark dark:text-sage'
+      };
+      return `
+        <div class="rounded-2xl border border-ivory-border bg-white p-4 shadow-card transition hover:border-signal/40 dark:border-slate-800 dark:bg-[#1C252C]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${title}</span>
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-ivory-soft text-ink dark:bg-ink dark:text-ivory">
+              <i data-lucide="${icon}" class="h-4 w-4"></i>
+            </span>
+          </div>
+          <p class="mt-3 font-mono text-2xl font-bold tracking-tight text-ink dark:text-white">${value}</p>
+          <span class="mt-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${toneMap[tone] || toneMap.sage}">${delta}</span>
+        </div>
+      `;
+    }
+
+    function initDashboardCharts() {
+      const isDark = state.darkMode;
+      const textColor = isDark ? '#94A3B8' : '#64748B';
+      const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(32,42,49,0.06)';
+      const mult = OUTLETS[state.outlet].mult * (state.dashboardChannelFilter === 'All' ? 1 : state.dashboardChannelFilter === 'Dine-In' ? 0.52 : 0.24);
+
+      const ctx1 = document.getElementById('dash-hourly-chart');
+      if (ctx1) {
+        chartInstances.hourly = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: ['12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '9 PM', '10 PM'],
+            datasets: [
+              {
+                label: 'Revenue (₹)',
+                data: [8400, 16200, 19800, 9400, 6200, 7800, 12400, 21500, 28900, 26400, 14800].map(v => Math.round(v * mult)),
+                backgroundColor: '#E56845',
+                borderRadius: 6,
+                yAxisID: 'y'
+              },
+              {
+                label: 'Orders',
+                type: 'line',
+                data: [10, 18, 22, 11, 7, 9, 15, 24, 32, 29, 17].map(v => Math.max(1, Math.round(v * mult))),
+                borderColor: '#71877E',
+                backgroundColor: '#71877E',
+                tension: 0.35,
+                borderWidth: 2.5,
+                pointRadius: 3,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor, font: { family: 'Plus Jakarta Sans', size: 11 } } } },
+            scales: {
+              x: { ticks: { color: textColor }, grid: { display: false } },
+              y: { ticks: { color: textColor, callback: v => '₹' + (v/1000) + 'k' }, grid: { color: gridColor } },
+              y1: { position: 'right', ticks: { color: textColor }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const ctx2 = document.getElementById('dash-channel-chart');
+      if (ctx2) {
+        chartInstances.channel = new Chart(ctx2, {
+          type: 'doughnut',
+          data: {
+            labels: ['Dine-In', 'Zomato', 'Swiggy', 'Takeaway', 'Direct Web'],
+            datasets: [{
+              data: [52, 19, 15, 8, 6],
+              backgroundColor: ['#202A31', '#E56845', '#F59E0B', '#71877E', '#10B981'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: { legend: { position: 'right', labels: { color: textColor, boxWidth: 10, font: { size: 11 } } } }
+          }
+        });
+      }
+    }
+
+    /* =========================================================================
+       6. MODULE 2: SMART POS & BILLING TERMINAL
+       ========================================================================= */
+    function renderPOS() {
+      const categories = ['All', 'Starters', 'Tandoor', 'Main Course', 'Breads', 'Biryani', 'Beverages', 'Desserts'];
+      const filteredMenu = state.menu.filter(m => {
+        const matchCat = state.posCategory === 'All' || m.cat === state.posCategory;
+        const matchDiet = state.posDietFilter === 'All' || (state.posDietFilter === 'Veg' ? m.veg : !m.veg);
+        const matchSearch = m.name.toLowerCase().includes(state.posSearch.toLowerCase());
+        return matchCat && matchDiet && matchSearch;
+      });
+
+      const subtotal = state.posCart.reduce((s, i) => s + i.price * i.qty, 0);
+      let discount = 0;
+      if (state.posDiscountType === 'percent') discount = Math.round(subtotal * (state.posDiscountVal / 100));
+      else if (state.posDiscountType === 'flat') discount = Math.min(subtotal, state.posDiscountVal);
+      else if (state.posDiscountType === 'staff') discount = Math.round(subtotal * 0.25);
+
+      const taxable = Math.max(0, subtotal - discount);
+      const cgst = +(taxable * 0.025).toFixed(2);
+      const sgst = +(taxable * 0.025).toFixed(2);
+      const grandTotal = Math.round(taxable + cgst + sgst);
+      const perGuest = Math.ceil(grandTotal / Math.max(1, state.posSplitCount));
+
+      return `
+        <div class="animate-view grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <!-- Left: Menu Catalog (7 cols) -->
+          <div class="flex flex-col space-y-4 lg:col-span-7 xl:col-span-8">
+            <!-- Order Type & Search Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ivory-border bg-white p-3.5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+              <div class="flex flex-wrap gap-1.5">
+                ${['Dine-In', 'Takeaway', 'Delivery', 'Aggregator'].map(t => `
+                  <button onclick="state.posOrderType='${t}'; renderMain();" class="rounded-xl px-3 py-1.5 text-xs font-bold transition ${state.posOrderType === t ? 'bg-ink text-white dark:bg-signal' : 'bg-ivory-soft text-slate-600 hover:bg-ivory dark:bg-ink dark:text-slate-300'}">${t}</button>
+                `).join('')}
+              </div>
+              ${state.posOrderType === 'Dine-In' ? `
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-slate-500">Table:</span>
+                  <select onchange="state.posTableId=this.value" class="rounded-lg border border-ivory-border bg-ivory-soft px-2.5 py-1.5 font-mono text-xs font-bold text-ink dark:border-slate-700 dark:bg-ink dark:text-white">
+                    ${state.tables.map(t => `<option value="${t.id}" ${state.posTableId === t.id ? 'selected' : ''}>${t.id} (${t.status})</option>`).join('')}
+                  </select>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Search + Diet Filter + Categories -->
+            <div class="space-y-3">
+              <div class="flex flex-wrap gap-2">
+                <div class="relative flex-1 min-w-[200px]">
+                  <i data-lucide="search" class="absolute left-3 top-2.5 h-4 w-4 text-slate-400"></i>
+                  <input type="text" value="${state.posSearch}" oninput="state.posSearch=this.value; renderMain();" placeholder="Search dishes (e.g., Paneer, Naan, Biryani)..." class="w-full rounded-xl border border-ivory-border bg-white py-2 pl-9 pr-3 text-sm text-ink focus:border-signal focus:outline-none dark:border-slate-700 dark:bg-[#1C252C] dark:text-white" />
+                </div>
+                <div class="flex rounded-xl border border-ivory-border bg-white p-1 dark:border-slate-700 dark:bg-[#1C252C]">
+                  ${['All', 'Veg', 'Non-Veg'].map(d => `
+                    <button onclick="state.posDietFilter='${d}'; renderMain();" class="rounded-lg px-3 py-1 text-xs font-bold transition ${state.posDietFilter === d ? 'bg-signal text-white' : 'text-slate-500 hover:text-ink dark:text-slate-300'}">${d}</button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="flex gap-1.5 overflow-x-auto pb-1">
+                ${categories.map(c => `
+                  <button onclick="state.posCategory='${c}'; renderMain();" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${state.posCategory === c ? 'border-ink bg-ink text-white dark:border-signal dark:bg-signal' : 'border-ivory-border bg-white text-slate-600 hover:border-signal/50 dark:border-slate-700 dark:bg-[#1C252C] dark:text-slate-300'}">${c}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Menu Grid -->
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              ${filteredMenu.map(dish => `
+                <div class="group flex flex-col justify-between rounded-2xl border border-ivory-border bg-white p-4 shadow-card transition hover:border-signal/60 dark:border-slate-800 dark:bg-[#1C252C]">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="inline-flex h-4 w-4 items-center justify-center rounded border ${dish.veg ? 'border-emerald-600' : 'border-red-600'}">
+                        <span class="h-2 w-2 rounded-full ${dish.veg ? 'bg-emerald-600' : 'bg-red-600'}"></span>
+                      </span>
+                      <span class="rounded-full bg-ivory-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-sage dark:bg-ink">${dish.prep}m prep</span>
+                    </div>
+                    <h3 class="mt-2 text-sm font-bold text-ink dark:text-white">${dish.name}</h3>
+                    <p class="text-[11px] text-slate-400">${dish.cat} · In Stock</p>
+                  </div>
+                  <div class="mt-4 flex items-center justify-between">
+                    <span class="font-mono text-base font-bold text-ink dark:text-white">${fmtINR(dish.price)}</span>
+                    <div class="flex gap-1.5">
+                      <button onclick="openModifierModal('${dish.id}')" class="rounded-lg border border-ivory-border p-1.5 text-slate-500 hover:border-signal hover:text-signal dark:border-slate-700" title="Add with Modifiers / Notes">
+                        <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5"></i>
+                      </button>
+                      <button onclick="addToCart('${dish.id}')" class="rounded-lg bg-signal px-3 py-1.5 text-xs font-bold text-white transition hover:bg-signal-hover">+ Add</button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Right: Live Bill & KOT Panel (5 cols) -->
+          <div class="flex flex-col justify-between rounded-2xl border border-ivory-border bg-white p-4 shadow-card dark:border-slate-800 dark:bg-[#1C252C] lg:col-span-5 xl:col-span-4">
+            <div>
+              <div class="flex items-center justify-between border-b border-ivory-border pb-3 dark:border-slate-700">
+                <div>
+                  <h2 class="text-base font-bold text-ink dark:text-white">Current Order</h2>
+                  <p class="font-mono text-xs text-sage">${state.posOrderType} ${state.posOrderType === 'Dine-In' ? '· ' + state.posTableId : ''}</p>
+                </div>
+                ${state.posCart.length ? `<button onclick="state.posCart=[]; renderMain();" class="text-xs font-semibold text-red-500 hover:underline">Clear</button>` : ''}
+              </div>
+
+              <!-- Cart Items -->
+              <div class="my-3 max-h-64 space-y-2.5 overflow-y-auto pr-1">
+                ${state.posCart.length === 0 ? `
+                  <div class="flex flex-col items-center justify-center py-10 text-center">
+                    <i data-lucide="shopping-cart" class="h-8 w-8 text-slate-300 dark:text-slate-600"></i>
+                    <p class="mt-2 text-xs font-semibold text-slate-400">Tap any dish to start billing</p>
+                  </div>
+                ` : state.posCart.map((item, idx) => `
+                  <div class="flex items-center justify-between gap-2 rounded-xl border border-ivory-border bg-ivory-soft p-2.5 dark:border-slate-700 dark:bg-ink">
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-xs font-bold text-ink dark:text-white">${item.name}</p>
+                      ${item.note ? `<p class="truncate text-[10px] text-signal">${item.note}</p>` : ''}
+                      <p class="font-mono text-[11px] text-slate-500">${fmtINR(item.price)} × ${item.qty}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="updateCartQty(${idx}, -1)" class="flex h-6 w-6 items-center justify-center rounded-md border border-ivory-border bg-white text-xs font-bold dark:border-slate-600 dark:bg-slate-800">-</button>
+                      <span class="w-5 text-center font-mono text-xs font-bold">${item.qty}</span>
+                      <button onclick="updateCartQty(${idx}, 1)" class="flex h-6 w-6 items-center justify-center rounded-md border border-ivory-border bg-white text-xs font-bold dark:border-slate-600 dark:bg-slate-800">+</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- Discount & Split Controls -->
+              <div class="space-y-2 border-t border-ivory-border pt-3 dark:border-slate-700">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-slate-500">Discount</span>
+                  <div class="flex gap-1">
+                    <select onchange="state.posDiscountType=this.value; if(this.value==='percent') state.posDiscountVal=10; if(this.value==='flat') state.posDiscountVal=150; renderMain();" class="rounded-lg border border-ivory-border bg-ivory-soft px-2 py-1 text-xs font-semibold dark:border-slate-700 dark:bg-ink">
+                      <option value="none" ${state.posDiscountType==='none'?'selected':''}>None</option>
+                      <option value="percent" ${state.posDiscountType==='percent'?'selected':''}>10% Promo</option>
+                      <option value="flat" ${state.posDiscountType==='flat'?'selected':''}>Flat ₹150</option>
+                      <option value="staff" ${state.posDiscountType==='staff'?'selected':''}>Staff Meal (25%)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-slate-500">Split Bill</span>
+                  <div class="flex items-center gap-2">
+                    <button onclick="state.posSplitCount=Math.max(1,state.posSplitCount-1); renderMain();" class="h-6 w-6 rounded border border-ivory-border text-xs font-bold dark:border-slate-700">-</button>
+                    <span class="font-mono text-xs font-bold">${state.posSplitCount} pax</span>
+                    <button onclick="state.posSplitCount++; renderMain();" class="h-6 w-6 rounded border border-ivory-border text-xs font-bold dark:border-slate-700">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- GST & Totals -->
+              <div class="mt-3 space-y-1.5 rounded-xl bg-ivory-soft p-3 font-mono text-xs dark:bg-ink">
+                <div class="flex justify-between text-slate-500"><span>Subtotal</span><span>${fmtINR(subtotal)}</span></div>
+                ${discount > 0 ? `<div class="flex justify-between text-emerald-600"><span>Discount</span><span>-${fmtINR(discount)}</span></div>` : ''}
+                <div class="flex justify-between text-slate-500"><span>CGST (2.5%) + SGST (2.5%)</span><span>₹${(cgst+sgst).toFixed(2)}</span></div>
+                <div class="flex justify-between border-t border-ivory-border pt-2 text-base font-extrabold text-ink dark:border-slate-700 dark:text-white">
+                  <span>Grand Total</span><span>${fmtINR(grandTotal)}</span>
+                </div>
+                ${state.posSplitCount > 1 ? `<div class="flex justify-between text-[11px] font-bold text-signal"><span>Per Guest (${state.posSplitCount} ways)</span><span>${fmtINR(perGuest)}</span></div>` : ''}
+              </div>
+
+              <!-- Payment Mode -->
+              <div class="mt-3 grid grid-cols-4 gap-1.5">
+                ${['UPI QR', 'Card', 'Cash', 'Split'].map(pm => `
+                  <button onclick="state.posPaymentMode='${pm}'; renderMain();" class="rounded-lg border py-1.5 text-[11px] font-bold transition ${state.posPaymentMode === pm ? 'border-signal bg-signal/10 text-signal' : 'border-ivory-border text-slate-500 dark:border-slate-700'}">${pm}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-4 grid grid-cols-2 gap-2">
+              <button onclick="fireKOT()" class="flex items-center justify-center gap-1.5 rounded-xl border-2 border-ink bg-white py-3 text-xs font-extrabold text-ink transition hover:bg-ink hover:text-white dark:border-ivory dark:bg-transparent dark:text-ivory dark:hover:bg-ivory dark:hover:text-ink">
+                <i data-lucide="flame" class="h-4 w-4 text-signal"></i> Fire KOT
+              </button>
+              <button onclick="settleAndPrintBill(${grandTotal}, ${subtotal}, ${discount}, ${cgst}, ${sgst})" class="flex items-center justify-center gap-1.5 rounded-xl bg-signal py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-signal-hover">
+                <i data-lucide="printer" class="h-4 w-4"></i> Settle &amp; Print
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addToCart(dishId, note = '') {
+      const dish = state.menu.find(m => m.id === dishId);
+      if (!dish) return;
+      const existing = state.posCart.find(c => c.id === dishId && c.note === note);
+      if (existing) existing.qty++;
+      else state.posCart.push({ id: dish.id, name: dish.name, price: dish.price, qty: 1, station: dish.station, note });
+      renderMain();
+    }
+
+    function updateCartQty(idx, delta) {
+      state.posCart[idx].qty += delta;
+      if (state.posCart[idx].qty <= 0) state.posCart.splice(idx, 1);
+      renderMain();
+    }
+
+    function openModifierModal(dishId) {
+      const dish = state.menu.find(m => m.id === dishId);
+      openModal(`
+        <div class="flex items-center justify-between border-b border-ivory-border pb-3 dark:border-slate-700">
+          <h3 class="text-base font-bold text-ink dark:text-white">Customize: ${dish.name}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-ink"><i data-lucide="x" class="h-5 w-5"></i></button>
+        </div>
+        <div class="mt-4 space-y-4">
+          <div>
+            <label class="text-xs font-bold uppercase text-slate-500">Spice Level</label>
+            <div class="mt-2 grid grid-cols-3 gap-2">
+              ${['Mild', 'Medium', 'Spicy'].map((s, i) => `
+                <label class="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-ivory-border p-2 text-xs font-semibold dark:border-slate-700">
+                  <input type="radio" name="mod-spice" value="${s}" ${i===1?'checked':''} class="accent-signal" /> ${s}
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-bold uppercase text-slate-500">Kitchen Instructions</label>
+            <div class="mt-2 flex flex-wrap gap-2">
+              ${['Extra Butter', 'No Onion/Garlic', 'Less Oil', 'Jain Prep'].map(tag => `
+                <label class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-ivory-border px-2.5 py-1.5 text-xs dark:border-slate-700">
+                  <input type="checkbox" class="mod-tag accent-signal" value="${tag}" /> ${tag}
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <button onclick="confirmModifier('${dish.id}')" class="w-full rounded-xl bg-signal py-2.5 text-xs font-bold text-white hover:bg-signal-hover">Add to Order</button>
+        </div>
+      `);
+    }
+
+    function confirmModifier(dishId) {
+      const spice = document.querySelector('input[name="mod-spice"]:checked')?.value || 'Medium';
+      const tags = Array.from(document.querySelectorAll('.mod-tag:checked')).map(el => el.value);
+      const note = [spice, ...tags].join(' · ');
+      addToCart(dishId, note);
+      closeModal();
+    }
+
+    function fireKOT() {
+      if (!state.posCart.length) {
+        showToast('Cart is Empty', 'Add at least one dish before firing a KOT.', 'warning');
+        return;
+      }
+      const kotId = 'KOT-' + (411 + state.kots.length + state.bumpedKots.length);
+      const station = state.posCart[0].station || 'Curry & Mains';
+      state.kots.unshift({
+        id: kotId,
+        source: state.posOrderType,
+        ref: state.posOrderType === 'Dine-In' ? state.posTableId : state.posOrderType,
+        station,
+        createdAt: Date.now(),
+        items: state.posCart.map(c => ({ name: c.name, qty: c.qty, note: c.note, done: false }))
+      });
+
+      // Mark table occupied
+      if (state.posOrderType === 'Dine-In') {
+        const tbl = state.tables.find(t => t.id === state.posTableId);
+        if (tbl) {
+          tbl.status = 'Occupied';
+          tbl.bill += state.posCart.reduce((s, i) => s + i.price * i.qty, 0);
+          if (!tbl.startTime) tbl.startTime = Date.now();
+        }
+      }
+
+      // Deduct BOM ingredients
+      const deducted = deductBOMForItems(state.posCart);
+      showToast(`${kotId} Fired to KDS!`, `BOM auto-deducted: ${deducted.slice(0, 3).join(', ')}${deducted.length > 3 ? '...' : ''}`, 'signal');
+      renderSidebar();
+      renderMain();
+    }
+
+    function settleAndPrintBill(grandTotal, subtotal, discount, cgst, sgst) {
+      if (!state.posCart.length) {
+        showToast('Cart is Empty', 'Add items to settle and print a bill.', 'warning');
+        return;
+      }
+      const itemsCopy = [...state.posCart];
+      const billNo = 'INV-' + Math.floor(10000 + Math.random() * 90000);
+      state.liveStats.extraRevenue += grandTotal;
+      state.liveStats.extraOrders += 1;
+
+      if (state.posOrderType === 'Dine-In') {
+        const tbl = state.tables.find(t => t.id === state.posTableId);
+        if (tbl) { tbl.status = 'Vacant'; tbl.bill = 0; tbl.startTime = null; }
+      }
+
+      deductBOMForItems(itemsCopy);
+      state.posCart = [];
+      showToast('Bill Settled!', `${fmtINR(grandTotal)} received via ${state.posPaymentMode}. Dashboard updated.`, 'success');
+      renderAll();
+
+      // Open Realistic Thermal Receipt Preview Modal
+      openModal(`
+        <div class="flex items-center justify-between pb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-sage">Thermal Receipt Preview (80mm)</span>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-ink"><i data-lucide="x" class="h-5 w-5"></i></button>
+        </div>
+        <div class="receipt-paper mx-auto max-w-xs rounded-t-lg border border-slate-200 p-5 text-[11px] shadow-md">
+          <div class="text-center">
+            <p class="text-sm font-extrabold">SAFFRON &amp; EMBER KITCHEN</p>
+            <p class="text-[10px] text-slate-500">${OUTLETS[state.outlet].name}</p>
+            <p class="text-[10px] text-slate-500">GSTIN: 27AABCS1429B1Z5</p>
+            <div class="my-2 border-t border-dashed border-slate-300"></div>
+          </div>
+          <div class="flex justify-between text-[10px]">
+            <span>Bill: ${billNo}</span>
+            <span>Mode: ${state.posPaymentMode}</span>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-500">
+            <span>Type: ${state.posOrderType}</span>
+            <span>${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
+          </div>
+          <div class="my-2 border-t border-dashed border-slate-300"></div>
+          <div class="space-y-1">
+            ${itemsCopy.map(i => `
+              <div class="flex justify-between">
+                <span>${i.qty}x ${i.name}</span>
+                <span>${fmtINR(i.price * i.qty)}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="my-2 border-t border-dashed border-slate-300"></div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between"><span>Subtotal</span><span>${fmtINR(subtotal)}</span></div>
+            ${discount > 0 ? `<div class="flex justify-between"><span>Discount</span><span>-${fmtINR(discount)}</span></div>` : ''}
+            <div class="flex justify-between"><span>CGST 2.5%</span><span>₹${cgst.toFixed(2)}</span></div>
+            <div class="flex justify-between"><span>SGST 2.5%</span><span>₹${sgst.toFixed(2)}</span></div>
+            <div class="mt-1 flex justify-between border-t border-slate-800 pt-1 text-xs font-extrabold">
+              <span>TOTAL PAID</span><span>${fmtINR(grandTotal)}</span>
+            </div>
+          </div>
+          <div class="mt-4 border-t border-dashed border-slate-300 pt-2 text-center text-[10px] text-slate-500">
+            <p>Thank you for dining with us!</p>
+            <p class="mt-1 font-bold text-slate-800">Powered by AshtaLogic Systems</p>
+          </div>
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <button onclick="closeModal()" class="rounded-xl border border-ivory-border px-4 py-2 text-xs font-bold text-ink dark:border-slate-700 dark:text-white">Close</button>
+          <button onclick="showToast('Sent to Thermal Printer', 'Receipt queued on Epson TM-T82.', 'info'); closeModal();" class="rounded-xl bg-signal px-4 py-2 text-xs font-bold text-white">Print Copy</button>
+        </div>
+      `, 'max-w-md');
+    }
+
+    /* =========================================================================
+       7. MODULE 3: LIVE FLOOR PLAN & RESERVATIONS
+       ========================================================================= */
+    function renderFloorPlan() {
+      const zones = ['Main Dining Hall', 'Rooftop Terrace', 'Private Cabins'];
+      const statusBadge = {
+        Vacant: 'border-sage/40 bg-sage/10 text-sage-dark dark:text-sage',
+        Occupied: 'border-signal/40 bg-signal/10 text-signal',
+        'Bill Printed': 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+        Reserved: 'border-indigo-500/40 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+      };
+
+      return `
+        <div class="animate-view grid grid-cols-1 gap-6 xl:grid-cols-4">
+          <!-- Floor Zones (3 cols) -->
+          <div class="space-y-6 xl:col-span-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-2xl font-extrabold text-ink dark:text-white">Live Floor Plan</h1>
+                <p class="text-sm text-slate-500">Real-time table occupancy, dwell timers &amp; server assignment</p>
+              </div>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-sage"></span> Vacant</span>
+                <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-signal"></span> Occupied</span>
+                <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span> Bill Printed</span>
+                <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-indigo-500"></span> Reserved</span>
+              </div>
+            </div>
+
+            ${zones.map(zone => `
+              <div>
+                <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-sage">${zone}</h2>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  ${state.tables.filter(t => t.zone === zone).map(t => {
+                    const dwell = t.startTime ? Math.floor((Date.now() - t.startTime) / 60000) + 'm' : '—';
+                    return `
+                      <div class="rounded-2xl border border-ivory-border bg-white p-4 shadow-card transition hover:border-signal/50 dark:border-slate-800 dark:bg-[#1C252C]">
+                        <div class="flex items-center justify-between">
+                          <span class="font-mono text-lg font-extrabold text-ink dark:text-white">${t.id}</span>
+                          <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusBadge[t.status]}">${t.status}</span>
+                        </div>
+                        <div class="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-500">
+                          <div>Cap: <span class="font-semibold text-ink dark:text-white">${t.cap} pax</span></div>
+                          <div>Dwell: <span class="font-mono font-semibold text-ink dark:text-white">${dwell}</span></div>
+                          <div>Server: <span class="font-semibold text-ink dark:text-white">${t.server}</span></div>
+                          <div>Bill: <span class="font-mono font-bold text-signal">${t.bill ? fmtINR(t.bill) : '₹0'}</span></div>
+                        </div>
+                        <div class="mt-4 flex gap-1.5">
+                          <button onclick="state.posOrderType='Dine-In'; state.posTableId='${t.id}'; navigate('pos');" class="flex-1 rounded-lg bg-ink py-1.5 text-[11px] font-bold text-white hover:bg-ink-light dark:bg-signal">Open POS</button>
+                          ${t.status !== 'Vacant' ? `<button onclick="clearTable('${t.id}')" class="rounded-lg border border-ivory-border px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:text-slate-300">Vacate</button>` : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Reservations & Waitlist Sidebar -->
+          <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-ink dark:text-white">Reservations</h2>
+              <button onclick="openReservationModal()" class="rounded-lg bg-signal px-2.5 py-1.5 text-xs font-bold text-white hover:bg-signal-hover">+ Add</button>
+            </div>
+            <div class="mt-4 space-y-3">
+              ${state.reservations.map((r, idx) => `
+                <div class="rounded-xl border border-ivory-border bg-ivory-soft p-3 dark:border-slate-700 dark:bg-ink">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-bold text-ink dark:text-white">${r.guest}</p>
+                    <span class="font-mono text-[11px] font-bold text-signal">${r.time}</span>
+                  </div>
+                  <p class="mt-1 text-[11px] text-slate-500">${r.pax} pax · Table: ${r.table}</p>
+                  ${r.note ? `<p class="mt-1 text-[10px] italic text-sage">${r.note}</p>` : ''}
+                  <button onclick="seatGuest(${idx})" class="mt-2.5 w-full rounded-lg border border-sage/40 bg-white py-1.5 text-[11px] font-bold text-sage-dark transition hover:bg-sage hover:text-white dark:bg-slate-800 dark:text-sage">Seat Guest Now</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function clearTable(tableId) {
+      const t = state.tables.find(x => x.id === tableId);
+      if (t) { t.status = 'Vacant'; t.bill = 0; t.startTime = null; }
+      showToast(`Table ${tableId} Vacated`, 'Table is now ready for the next party.', 'success');
+      renderMain();
+    }
+
+    function seatGuest(resIdx) {
+      const res = state.reservations[resIdx];
+      const openTbl = state.tables.find(t => t.status === 'Vacant' || t.id === res.table);
+      if (!openTbl) {
+        showToast('No Vacant Tables', 'All tables are currently occupied.', 'warning');
+        return;
+      }
+      openTbl.status = 'Occupied';
+      openTbl.startTime = Date.now();
+      state.reservations.splice(resIdx, 1);
+      showToast('Guest Seated!', `${res.guest} (${res.pax} pax) assigned to ${openTbl.id}.`, 'success');
+      renderMain();
+    }
+
+    function openReservationModal() {
+      openModal(`
+        <h3 class="text-base font-bold text-ink dark:text-white">New Table Reservation</h3>
+        <form onsubmit="event.preventDefault(); addReservation();" class="mt-4 space-y-3">
+          <input id="res-name" required placeholder="Guest Name" class="w-full rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-sm dark:border-slate-700 dark:bg-ink" />
+          <div class="grid grid-cols-2 gap-3">
+            <input id="res-pax" type="number" min="1" value="4" required class="rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-sm dark:border-slate-700 dark:bg-ink" />
+            <input id="res-time" type="text" value="8:30 PM" required class="rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-sm dark:border-slate-700 dark:bg-ink" />
+          </div>
+          <input id="res-note" placeholder="Special occasion / seating note" class="w-full rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-sm dark:border-slate-700 dark:bg-ink" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="rounded-xl border border-ivory-border px-4 py-2 text-xs font-bold dark:border-slate-700">Cancel</button>
+            <button type="submit" class="rounded-xl bg-signal px-4 py-2 text-xs font-bold text-white">Save Reservation</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function addReservation() {
+      state.reservations.unshift({
+        id: 'RES-' + Math.floor(200 + Math.random() * 800),
+        guest: document.getElementById('res-name').value,
+        pax: parseInt(document.getElementById('res-pax').value, 10),
+        time: document.getElementById('res-time').value,
+        table: 'Unassigned',
+        note: document.getElementById('res-note').value
+      });
+      closeModal();
+      showToast('Reservation Added', 'Guest added to tonight\'s waitlist.', 'success');
+      renderMain();
+    }
+
+    /* =========================================================================
+       8. MODULE 4: KITCHEN DISPLAY SYSTEM (KDS — LIVE KOTS)
+       ========================================================================= */
+    function renderKDS() {
+      const stations = ['All', 'Tandoor & Grill', 'Curry & Mains', 'Bar & Beverages'];
+      const filtered = state.kots.filter(k => state.kdsStationFilter === 'All' || k.station === state.kdsStationFilter);
+
+      return `
+        <div class="animate-view space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-extrabold text-ink dark:text-white">Kitchen Display System (KDS)</h1>
+              <p class="text-sm text-slate-500">Live KOT tickets synced from POS &amp; Online Aggregators</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="rounded-xl border border-ivory-border bg-white px-3.5 py-2 font-mono text-xs font-bold dark:border-slate-700 dark:bg-[#1C252C]">
+                Avg Prep: <span class="text-emerald-600">11.4m</span> · Load: <span class="text-signal">${state.kots.length} Active</span>
+              </div>
+              ${state.bumpedKots.length ? `
+                <button onclick="recallKOT()" class="rounded-xl border border-ivory-border bg-white px-3 py-2 text-xs font-bold text-ink hover:border-signal dark:border-slate-700 dark:bg-[#1C252C] dark:text-white">Recall Last</button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Station Filter -->
+          <div class="flex flex-wrap gap-2">
+            ${stations.map(s => `
+              <button onclick="state.kdsStationFilter='${s}'; renderMain();" class="rounded-xl px-4 py-2 text-xs font-bold transition ${state.kdsStationFilter === s ? 'bg-ink text-white dark:bg-signal' : 'border border-ivory-border bg-white text-slate-600 dark:border-slate-700 dark:bg-[#1C252C] dark:text-slate-300'}">${s}</button>
+            `).join('')}
+          </div>
+
+          <!-- KOT Grid -->
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            ${filtered.length === 0 ? `
+              <div class="col-span-full rounded-2xl border border-dashed border-ivory-border py-16 text-center dark:border-slate-700">
+                <p class="text-sm font-bold text-slate-400">All tickets cleared for this station!</p>
+              </div>
+            ` : filtered.map(k => {
+              const sec = Math.floor((Date.now() - k.createdAt) / 1000);
+              const mins = Math.floor(sec / 60);
+              const remSec = String(sec % 60).padStart(2, '0');
+              const timerCls = mins >= 18 ? 'bg-red-500 text-white pulse-signal' : mins >= 10 ? 'bg-amber-500 text-white' : 'bg-emerald-500 text-white';
+              return `
+                <div class="flex flex-col justify-between overflow-hidden rounded-2xl border border-ivory-border bg-white shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+                  <div>
+                    <div class="flex items-center justify-between border-b border-ivory-border bg-ivory-soft px-4 py-3 dark:border-slate-700 dark:bg-ink">
+                      <div>
+                        <span class="font-mono text-sm font-extrabold text-ink dark:text-white">${k.id}</span>
+                        <span class="ml-2 rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-signal dark:bg-slate-800">${k.source} · ${k.ref}</span>
+                      </div>
+                      <span class="kds-timer rounded-lg px-2.5 py-1 font-mono text-xs font-bold ${timerCls}" data-created="${k.createdAt}">${mins}:${remSec}</span>
+                    </div>
+                    <div class="p-4">
+                      <p class="mb-2 text-[10px] font-bold uppercase tracking-wider text-sage">${k.station}</p>
+                      <div class="space-y-2">
+                        ${k.items.map((it, idx) => `
+                          <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-ivory-border p-2.5 transition hover:border-signal/40 dark:border-slate-700 ${it.done ? 'opacity-50 line-through' : ''}">
+                            <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleKotItem('${k.id}', ${idx})" class="mt-0.5 h-4 w-4 accent-signal" />
+                            <div class="text-xs">
+                              <span class="font-mono font-bold text-signal">${it.qty}×</span>
+                              <span class="font-bold text-ink dark:text-white">${it.name}</span>
+                              ${it.note ? `<p class="text-[11px] text-amber-600 dark:text-amber-400">Note: ${it.note}</p>` : ''}
+                            </div>
+                          </label>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="border-t border-ivory-border p-3 dark:border-slate-700">
+                    <button onclick="bumpKOT('${k.id}')" class="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-extrabold text-white transition hover:bg-emerald-700">Bump Order (Mark Ready)</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleKotItem(kotId, idx) {
+      const k = state.kots.find(x => x.id === kotId);
+      if (k) k.items[idx].done = !k.items[idx].done;
+      renderMain();
+    }
+
+    function bumpKOT(kotId) {
+      const idx = state.kots.findIndex(x => x.id === kotId);
+      if (idx > -1) {
+        const [removed] = state.kots.splice(idx, 1);
+        state.bumpedKots.push(removed);
+        showToast(`${kotId} Marked Ready`, 'Server & expediter notified.', 'success');
+        renderAll();
+      }
+    }
+
+    function recallKOT() {
+      if (state.bumpedKots.length) {
+        state.kots.unshift(state.bumpedKots.pop());
+        showToast('KOT Recalled', 'Ticket restored to active KDS board.', 'info');
+        renderAll();
+      }
+    }
+
+    // Live KDS timer tick every second
+    setInterval(() => {
+      document.querySelectorAll('.kds-timer').forEach(el => {
+        const created = Number(el.getAttribute('data-created'));
+        const sec = Math.floor((Date.now() - created) / 1000);
+        const mins = Math.floor(sec / 60);
+        const rem = String(sec % 60).padStart(2, '0');
+        el.textContent = `${mins}:${rem}`;
+      });
+    }, 1000);
+
+    /* =========================================================================
+       9. MODULE 5: INVENTORY MANAGEMENT, VARIANCE AUDIT & AUTO-PO
+       ========================================================================= */
+    function renderInventory() {
+      const totalVal = state.inventory.reduce((s, i) => s + i.stock * i.cost, 0);
+      const lowCount = state.inventory.filter(i => i.stock / i.par <= 0.65).length;
+      const expiringCount = state.inventory.filter(i => i.expiry <= '2026-12-28').length;
+      const varianceCost = state.inventory.reduce((s, i) => s + Math.max(0, (i.actualUsed - i.theoreticalUsed) * i.cost), 0);
+
+      const filtered = state.inventory.filter(i =>
+        i.name.toLowerCase().includes(state.invSearch.toLowerCase()) ||
+        i.sku.toLowerCase().includes(state.invSearch.toLowerCase()) ||
+        i.cat.toLowerCase().includes(state.invSearch.toLowerCase())
+      );
+
+      return `
+        <div class="animate-view space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-extrabold text-ink dark:text-white">Inventory &amp; BOM Stock Ledger</h1>
+              <p class="text-sm text-slate-500">Live ingredient tracking, theoretical variance audit &amp; 1-click POs</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openGRNModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-signal px-4 py-2.5 text-xs font-bold text-white hover:bg-signal-hover">
+                <i data-lucide="package-plus" class="h-4 w-4"></i> Stock-In (GRN)
+              </button>
+              <button onclick="autoGeneratePO()" class="inline-flex items-center gap-1.5 rounded-xl border border-ivory-border bg-white px-3.5 py-2.5 text-xs font-bold text-ink hover:border-signal dark:border-slate-700 dark:bg-[#1C252C] dark:text-white">
+                <i data-lucide="wand-2" class="h-4 w-4 text-signal"></i> Auto-PO Low Stock
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            ${kpiCard('Total Stock Valuation', fmtINR(totalVal), '18 Active SKUs', 'sage', 'boxes')}
+            ${kpiCard('Low / Critical Stock', `${lowCount} Items`, 'Below 65% Par Level', 'amber', 'alert-triangle')}
+            ${kpiCard('Expiring Within 48h', `${expiringCount} Batches`, 'FEFO Priority', 'signal', 'clock')}
+            ${kpiCard('Unexplained Variance', fmtINR(varianceCost), 'Actual vs BOM Sales', 'signal', 'scale')}
+          </div>
+
+          <!-- Sub-tabs -->
+          <div class="flex gap-2 border-b border-ivory-border pb-2 dark:border-slate-800">
+            ${[
+              { id: 'ledger', label: 'Raw Material Ledger' },
+              { id: 'variance', label: 'Theoretical vs Actual Audit' },
+              { id: 'po', label: 'Vendors & Purchase Orders' }
+            ].map(t => `
+              <button onclick="state.invSubTab='${t.id}'; renderMain();" class="rounded-xl px-4 py-2 text-xs font-bold transition ${state.invSubTab === t.id ? 'bg-ink text-white dark:bg-signal' : 'text-slate-500 hover:text-ink dark:text-slate-400'}">${t.label}</button>
+            `).join('')}
+          </div>
+
+          ${state.invSubTab === 'ledger' ? `
+            <div class="rounded-2xl border border-ivory-border bg-white p-4 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+              <div class="mb-4 flex items-center justify-between gap-3">
+                <input type="text" value="${state.invSearch}" oninput="state.invSearch=this.value; renderMain();" placeholder="Search SKU, ingredient, or category..." class="w-full max-w-sm rounded-xl border border-ivory-border bg-ivory-soft px-3.5 py-2 text-xs dark:border-slate-700 dark:bg-ink" />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-ivory-border text-[11px] uppercase text-slate-400 dark:border-slate-700">
+                    <tr>
+                      <th class="pb-2.5">SKU &amp; Ingredient</th>
+                      <th class="pb-2.5">Category</th>
+                      <th class="pb-2.5">Current Stock</th>
+                      <th class="pb-2.5">Par Level</th>
+                      <th class="pb-2.5">Unit Cost</th>
+                      <th class="pb-2.5">Expiry</th>
+                      <th class="pb-2.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-ivory-border dark:divide-slate-800">
+                    ${filtered.map(item => {
+                      const st = getInvStatus(item);
+                      const pct = Math.min(100, Math.round((item.stock / item.par) * 100));
+                      return `
+                        <tr class="hover:bg-ivory-soft dark:hover:bg-slate-800/40">
+                          <td class="py-3">
+                            <p class="font-bold text-ink dark:text-white">${item.name}</p>
+                            <p class="font-mono text-[10px] text-slate-400">${item.sku}</p>
+                          </td>
+                          <td class="py-3 text-slate-500">${item.cat}</td>
+                          <td class="py-3 font-mono font-bold text-ink dark:text-white">${item.stock} ${item.unit}</td>
+                          <td class="py-3 w-36">
+                            <div class="flex items-center gap-2">
+                              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-ivory dark:bg-slate-700">
+                                <div class="h-full rounded-full ${pct <= 35 ? 'bg-red-500' : pct <= 65 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${pct}%"></div>
+                              </div>
+                              <span class="font-mono text-[10px] text-slate-500">${item.par}${item.unit}</span>
+                            </div>
+                          </td>
+                          <td class="py-3 font-mono">${fmtINR(item.cost)}/${item.unit}</td>
+                          <td class="py-3 font-mono text-[11px]">${item.expiry}</td>
+                          <td class="py-3"><span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold ${st.cls}">${st.label}</span></td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : state.invSubTab === 'variance' ? `
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+              <h3 class="text-sm font-bold text-ink dark:text-white">Theoretical (POS BOM) vs Actual Closing Variance</h3>
+              <p class="mb-4 text-xs text-slate-500">Pinpoints over-portioning, unlogged wastage, or pilferage in real rupees.</p>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-ivory-border text-[11px] uppercase text-slate-400 dark:border-slate-700">
+                    <tr>
+                      <th class="pb-2">Ingredient</th>
+                      <th class="pb-2">Theoretical BOM Usage</th>
+                      <th class="pb-2">Actual Stock Used</th>
+                      <th class="pb-2">Variance Qty</th>
+                      <th class="pb-2 text-right">Financial Leak (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-ivory-border dark:divide-slate-800">
+                    ${state.inventory.slice(0, 10).map(i => {
+                      const diff = +(i.actualUsed - i.theoreticalUsed).toFixed(2);
+                      const loss = Math.round(diff * i.cost);
+                      return `
+                        <tr>
+                          <td class="py-3 font-bold text-ink dark:text-white">${i.name}</td>
+                          <td class="py-3 font-mono">${i.theoreticalUsed} ${i.unit}</td>
+                          <td class="py-3 font-mono">${i.actualUsed} ${i.unit}</td>
+                          <td class="py-3 font-mono font-bold ${diff > 0.5 ? 'text-red-500' : 'text-amber-600'}">+${diff} ${i.unit}</td>
+                          <td class="py-3 text-right font-mono font-bold text-signal">${fmtINR(loss)}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+                <h3 class="text-sm font-bold text-ink dark:text-white">Purchase Orders</h3>
+                <div class="mt-4 space-y-3">
+                  ${state.purchaseOrders.map((po, idx) => `
+                    <div class="flex items-center justify-between rounded-xl border border-ivory-border bg-ivory-soft p-3.5 dark:border-slate-700 dark:bg-ink">
+                      <div>
+                        <p class="font-mono text-xs font-bold text-ink dark:text-white">${po.id} · ${po.vendor}</p>
+                        <p class="text-[11px] text-slate-500">${po.date} · ${po.itemsCount} items · <span class="font-mono font-bold text-ink dark:text-white">${fmtINR(po.total)}</span></p>
+                      </div>
+                      ${po.status === 'Pending'
+                        ? `<button onclick="receivePO(${idx})" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">Mark Received</button>`
+                        : `<span class="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-600">Received</span>`}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+                <h3 class="text-sm font-bold text-ink dark:text-white">Approved Suppliers</h3>
+                <div class="mt-4 space-y-3">
+                  ${state.vendors.map(v => `
+                    <div class="rounded-xl border border-ivory-border p-3.5 dark:border-slate-700">
+                      <div class="flex items-center justify-between">
+                        <p class="text-xs font-bold text-ink dark:text-white">${v.name}</p>
+                        <span class="font-mono text-xs font-bold text-amber-500">${v.rating} ★</span>
+                      </div>
+                      <p class="mt-1 text-[11px] text-slate-500">${v.cat} · Lead: ${v.leadTime} · ${v.phone}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function openGRNModal() {
+      openModal(`
+        <h3 class="text-base font-bold text-ink dark:text-white">Stock-In (GRN) / Adjustment</h3>
+        <form onsubmit="event.preventDefault(); submitGRN();" class="mt-4 space-y-3">
+          <select id="grn-inv" class="w-full rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-sm dark:border-slate-700 dark:bg-ink">
+            ${state.inventory.map(i => `<option value="${i.id}">${i.name} (Curr: ${i.stock} ${i.unit})</option>`).join('')}
+          </select>
+          <input id="grn-qty" type="number" step="0.5" min="0.5" value="5" required placeholder="Quantity to add" class="w-full rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-sm dark:border-slate-700 dark:bg-ink" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="rounded-xl border border-ivory-border px-4 py-2 text-xs font-bold dark:border-slate-700">Cancel</button>
+            <button type="submit" class="rounded-xl bg-signal px-4 py-2 text-xs font-bold text-white">Add Stock</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitGRN() {
+      const id = document.getElementById('grn-inv').value;
+      const qty = parseFloat(document.getElementById('grn-qty').value);
+      const item = state.inventory.find(i => i.id === id);
+      if (item) {
+        item.stock = +(item.stock + qty).toFixed(2);
+        showToast('GRN Recorded', `Added +${qty} ${item.unit} to ${item.name}.`, 'success');
+      }
+      closeModal();
+      renderAll();
+    }
+
+    function autoGeneratePO() {
+      const lowItems = state.inventory.filter(i => i.stock / i.par <= 0.65);
+      if (!lowItems.length) {
+        showToast('Inventory Healthy', 'No items are currently below par level.', 'info');
+        return;
+      }
+      const poItems = lowItems.map(i => ({ invId: i.id, name: i.name, qty: Math.ceil(i.par - i.stock) }));
+      const total = poItems.reduce((s, pi) => {
+        const inv = state.inventory.find(x => x.id === pi.invId);
+        return s + pi.qty * (inv ? inv.cost : 0);
+      }, 0);
+      state.purchaseOrders.unshift({
+        id: 'PO-2026-' + Math.floor(100 + Math.random() * 899),
+        vendor: 'Auto-Consolidated Supplier',
+        date: '26 Dec 2026',
+        itemsCount: poItems.length,
+        total,
+        status: 'Pending',
+        items: poItems
+      });
+      state.invSubTab = 'po';
+      showToast('Auto-PO Generated!', `Created PO for ${poItems.length} low-stock items (${fmtINR(total)}).`, 'signal');
+      renderMain();
+    }
+
+    function receivePO(idx) {
+      const po = state.purchaseOrders[idx];
+      po.status = 'Received';
+      po.items.forEach(pi => {
+        const inv = state.inventory.find(x => x.id === pi.invId);
+        if (inv) inv.stock = +(inv.stock + pi.qty).toFixed(2);
+      });
+      showToast(`${po.id} Received!`, 'Inventory stock levels automatically replenished.', 'success');
+      renderAll();
+    }
+
+    /* =========================================================================
+       10. MODULE 6: WASTAGE TRACKING & LOSS PREVENTION HUB (FLAGSHIP)
+       ========================================================================= */
+    function renderWastage() {
+      const totalLogged = state.wastageLogs.reduce((s, w) => s + w.cost, 0);
+      return `
+        <div class="animate-view space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="rounded-full bg-signal/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-signal">Flagship Loss Prevention</span>
+              <h1 class="mt-1 text-2xl font-extrabold text-ink dark:text-white">Wastage Tracking &amp; Control Hub</h1>
+              <p class="text-sm text-slate-500">Every gram logged auto-deducts from Inventory &amp; recalculates P&amp;L</p>
+            </div>
+            <button onclick="openWastageModal()" class="inline-flex items-center gap-2 rounded-xl bg-signal px-5 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-signal-hover">
+              <i data-lucide="plus-circle" class="h-4 w-4"></i> Log Wastage Entry
+            </button>
+          </div>
+
+          <!-- KPI Row -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            ${kpiCard('Today\'s Wastage Loss', fmtINR(state.liveStats.todayWastageCost), '2.3% of COGS', 'signal', 'trash-2')}
+            ${kpiCard('7-Day Cumulative Loss', fmtINR(totalLogged + 14800), '-11% vs last week', 'emerald', 'trending-down')}
+            ${kpiCard('Top Wasted Item', 'Malai Paneer', '₹2,140 this week', 'amber', 'alert-circle')}
+            ${kpiCard('Recoverable Savings', '₹18,400/mo', 'Via 2-batch prep SOP', 'sage', 'piggy-bank')}
+          </div>
+
+          <!-- Charts + Playbook -->
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+              <h2 class="text-sm font-bold text-ink dark:text-white">Wastage by Root Cause</h2>
+              <div class="mt-4 h-52"><canvas id="wastage-reason-chart"></canvas></div>
+            </div>
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+              <h2 class="text-sm font-bold text-ink dark:text-white">7-Day Wastage Cost Trend (₹)</h2>
+              <div class="mt-4 h-52"><canvas id="wastage-trend-chart"></canvas></div>
+            </div>
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+              <h2 class="text-sm font-bold text-ink dark:text-white">Prevention Playbook</h2>
+              <div class="mt-3 space-y-3">
+                <div class="rounded-xl border border-sage/30 bg-sage/10 p-3">
+                  <p class="text-xs font-bold text-ink dark:text-white">Switch to 2-Batch Dal Makhani Prep</p>
+                  <p class="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Weekday lunch excess averages 2.4 portions. Splitting prep saves <span class="font-mono font-bold text-emerald-600">₹4,200/mo</span>.</p>
+                </div>
+                <div class="rounded-xl border border-signal/25 bg-signal/5 p-3">
+                  <p class="text-xs font-bold text-ink dark:text-white">Enforce Chiller Door Alarm</p>
+                  <p class="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Dairy spoilage accounts for 34% of total loss. Add closing SOP temp sign-off.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wastage Audit Log Table -->
+          <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+            <h2 class="mb-4 text-base font-bold text-ink dark:text-white">Live Wastage Audit Log</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b border-ivory-border text-[11px] uppercase text-slate-400 dark:border-slate-700">
+                  <tr>
+                    <th class="pb-2">Time &amp; ID</th>
+                    <th class="pb-2">Item</th>
+                    <th class="pb-2">Qty</th>
+                    <th class="pb-2">Reason Category</th>
+                    <th class="pb-2">Station / Staff</th>
+                    <th class="pb-2 text-right">Financial Loss</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-ivory-border dark:divide-slate-800">
+                  ${state.wastageLogs.map(w => `
+                    <tr class="hover:bg-ivory-soft dark:hover:bg-slate-800/40">
+                      <td class="py-3">
+                        <p class="font-mono font-bold text-ink dark:text-white">${w.id}</p>
+                        <p class="text-[10px] text-slate-400">${w.time}</p>
+                      </td>
+                      <td class="py-3">
+                        <p class="font-bold text-ink dark:text-white">${w.item}</p>
+                        <p class="text-[10px] text-slate-400">${w.note}</p>
+                      </td>
+                      <td class="py-3 font-mono font-semibold">${w.qty} ${w.unit}</td>
+                      <td class="py-3"><span class="rounded-full bg-signal/10 px-2.5 py-0.5 text-[10px] font-bold text-signal">${w.reason}</span></td>
+                      <td class="py-3 text-slate-500">${w.station} · ${w.staff}</td>
+                      <td class="py-3 text-right font-mono font-bold text-red-500">-${fmtINR(w.cost)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openWastageModal() {
+      openModal(`
+        <div class="flex items-center justify-between border-b border-ivory-border pb-3 dark:border-slate-700">
+          <h3 class="text-base font-bold text-ink dark:text-white">Log Wastage Entry</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-ink"><i data-lucide="x" class="h-5 w-5"></i></button>
+        </div>
+        <form onsubmit="event.preventDefault(); submitWastage();" class="mt-4 space-y-3.5">
+          <div>
+            <label class="text-xs font-bold text-slate-500">Select Raw Material</label>
+            <select id="wst-inv" onchange="calcWastagePreview()" class="mt-1 w-full rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-sm dark:border-slate-700 dark:bg-ink">
+              ${state.inventory.map(i => `<option value="${i.id}">${i.name} (${fmtINR(i.cost)}/${i.unit})</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-slate-500">Quantity Lost</label>
+              <input id="wst-qty" type="number" step="0.1" min="0.1" value="1.0" oninput="calcWastagePreview()" required class="mt-1 w-full rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 font-mono text-sm dark:border-slate-700 dark:bg-ink" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500">Estimated Loss</label>
+              <div id="wst-cost-preview" class="mt-1 flex h-[38px] items-center rounded-xl bg-signal/10 px-3 font-mono text-sm font-extrabold text-signal">₹340</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-slate-500">Reason Category</label>
+              <select id="wst-reason" class="mt-1 w-full rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-xs dark:border-slate-700 dark:bg-ink">
+                <option>Spoilage / Expired</option>
+                <option>Over-Preparation</option>
+                <option>Burnt / Kitchen Error</option>
+                <option>Customer Return</option>
+                <option>Handling / Spillage</option>
+                <option>Trimming Loss</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500">Station</label>
+              <select id="wst-station" class="mt-1 w-full rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-xs dark:border-slate-700 dark:bg-ink">
+                <option>Curry &amp; Mains</option>
+                <option>Tandoor &amp; Grill</option>
+                <option>Cold Storage</option>
+                <option>Prep Counter</option>
+              </select>
+            </div>
+          </div>
+          <input id="wst-note" placeholder="Remarks / root cause details..." class="w-full rounded-xl border border-ivory-border bg-ivory-soft px-3 py-2 text-sm dark:border-slate-700 dark:bg-ink" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="rounded-xl border border-ivory-border px-4 py-2 text-xs font-bold dark:border-slate-700">Cancel</button>
+            <button type="submit" class="rounded-xl bg-signal px-5 py-2 text-xs font-extrabold text-white hover:bg-signal-hover">Log &amp; Deduct Stock</button>
+          </div>
+        </form>
+      `);
+      calcWastagePreview();
+    }
+
+    function calcWastagePreview() {
+      const inv = state.inventory.find(i => i.id === document.getElementById('wst-inv')?.value);
+      const qty = parseFloat(document.getElementById('wst-qty')?.value || 0);
+      if (inv) document.getElementById('wst-cost-preview').textContent = fmtINR(inv.cost * qty);
+    }
+
+    function submitWastage() {
+      const inv = state.inventory.find(i => i.id === document.getElementById('wst-inv').value);
+      const qty = parseFloat(document.getElementById('wst-qty').value);
+      const reason = document.getElementById('wst-reason').value;
+      const station = document.getElementById('wst-station').value;
+      const note = document.getElementById('wst-note').value || 'Logged via Wastage Hub';
+      if (!inv) return;
+
+      const loss = Math.round(inv.cost * qty);
+      inv.stock = Math.max(0, +(inv.stock - qty).toFixed(2));
+      state.liveStats.todayWastageCost += loss;
+      state.wastageLogs.unshift({
+        id: 'WST-' + Math.floor(910 + Math.random() * 89),
+        time: 'Just now',
+        item: inv.name,
+        qty,
+        unit: inv.unit,
+        cost: loss,
+        reason,
+        station,
+        staff: state.role,
+        note
+      });
+      closeModal();
+      showToast('Wastage Logged & Stock Deducted', `${qty} ${inv.unit} of ${inv.name} (-${fmtINR(loss)}) recorded.`, 'signal');
+      renderAll();
+    }
+
+    function initWastageCharts() {
+      const textColor = state.darkMode ? '#94A3B8' : '#64748B';
+      const reasonTotals = {};
+      state.wastageLogs.forEach(w => { reasonTotals[w.reason] = (reasonTotals[w.reason] || 0) + w.cost; });
+
+      const ctx1 = document.getElementById('wastage-reason-chart');
+      if (ctx1) {
+        chartInstances.wReason = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(reasonTotals),
+            datasets: [{ data: Object.values(reasonTotals), backgroundColor: ['#E56845', '#202A31', '#71877E', '#F59E0B', '#EF4444', '#6366F1'], borderWidth: 0 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } } } }
+        });
+      }
+
+      const ctx2 = document.getElementById('wastage-trend-chart');
+      if (ctx2) {
+        chartInstances.wTrend = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'],
+            datasets: [{ label: 'Wastage (₹)', data: [2900, 3150, 2400, 3800, 4100, 2850, state.liveStats.todayWastageCost], backgroundColor: '#E56845', borderRadius: 6 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { ticks: { color: textColor }, grid: { display: false } }, y: { ticks: { color: textColor } } }
+          }
+        });
+      }
+    }
+
+    /* =========================================================================
+       11. MODULE 7: RECIPE ENGINEERING & BCG MENU MATRIX
+       ========================================================================= */
+    function renderRecipes() {
+      const dish = state.menu.find(m => m.id === state.recipeSelectedId) || state.menu[0];
+      const simPrice = dish.price + state.recipePriceDelta;
+      const bomRows = dish.bom.map(b => {
+        const inv = state.inventory.find(i => i.id === b.invId);
+        const lineCost = inv ? inv.cost * b.qty : 0;
+        return { name: inv?.name || b.invId, qty: b.qty, unit: inv?.unit || 'kg', rate: inv?.cost || 0, lineCost };
+      });
+      const plateCost = Math.round(bomRows.reduce((s, r) => s + r.lineCost, 0));
+      const grossProfit = simPrice - plateCost;
+      const fcPct = ((plateCost / simPrice) * 100).toFixed(1);
+
+      return `
+        <div class="animate-view space-y-6">
+          <div>
+            <h1 class="text-2xl font-extrabold text-ink dark:text-white">Recipe Engineering &amp; Menu Matrix</h1>
+            <p class="text-sm text-slate-500">Live BOM costing linked to Inventory rates + BCG profitability simulator</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <!-- Dish BOM Builder (7 cols) -->
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C] lg:col-span-7">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <select onchange="state.recipeSelectedId=this.value; state.recipePriceDelta=0; renderMain();" class="rounded-xl border border-ivory-border bg-ivory-soft px-3.5 py-2 text-sm font-bold text-ink dark:border-slate-700 dark:bg-ink dark:text-white">
+                  ${state.menu.map(m => `<option value="${m.id}" ${m.id === dish.id ? 'selected' : ''}>${m.name} (${fmtINR(m.price)})</option>`).join('')}
+                </select>
+                <span class="rounded-full px-3 py-1 font-mono text-xs font-bold ${fcPct <= 30 ? 'bg-emerald-500/15 text-emerald-600' : 'bg-signal/15 text-signal'}">Food Cost: ${fcPct}%</span>
+              </div>
+
+              <div class="mt-4 grid grid-cols-3 gap-3 rounded-xl bg-ivory-soft p-3.5 text-center dark:bg-ink">
+                <div><p class="text-[11px] text-slate-500">Plate Cost</p><p class="font-mono text-lg font-bold text-ink dark:text-white">${fmtINR(plateCost)}</p></div>
+                <div><p class="text-[11px] text-slate-500">Selling Price</p><p class="font-mono text-lg font-bold text-signal">${fmtINR(simPrice)}</p></div>
+                <div><p class="text-[11px] text-slate-500">Gross Profit</p><p class="font-mono text-lg font-bold text-emerald-600">${fmtINR(grossProfit)}</p></div>
+              </div>
+
+              <!-- Price Simulator Slider -->
+              <div class="mt-4 rounded-xl border border-ivory-border p-3.5 dark:border-slate-700">
+                <div class="flex justify-between text-xs font-bold">
+                  <span>Price Elasticity Simulator</span>
+                  <span class="font-mono text-signal">${state.recipePriceDelta >= 0 ? '+' : ''}₹${state.recipePriceDelta}</span>
+                </div>
+                <input type="range" min="-60" max="100" step="10" value="${state.recipePriceDelta}" oninput="state.recipePriceDelta=Number(this.value); renderMain();" class="mt-2 w-full accent-signal" />
+              </div>
+
+              <!-- BOM Ingredients Table -->
+              <table class="mt-4 w-full text-left text-xs">
+                <thead class="border-b border-ivory-border text-[11px] uppercase text-slate-400 dark:border-slate-700">
+                  <tr><th class="pb-2">Ingredient</th><th class="pb-2">Recipe Qty</th><th class="pb-2">Live Rate</th><th class="pb-2 text-right">Cost</th></tr>
+                </thead>
+                <tbody class="divide-y divide-ivory-border dark:divide-slate-800">
+                  ${bomRows.map(r => `
+                    <tr>
+                      <td class="py-2.5 font-bold text-ink dark:text-white">${r.name}</td>
+                      <td class="py-2.5 font-mono">${r.qty} ${r.unit}</td>
+                      <td class="py-2.5 font-mono text-slate-500">${fmtINR(r.rate)}/${r.unit}</td>
+                      <td class="py-2.5 text-right font-mono font-bold">${fmtINR(r.lineCost)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- BCG Menu Matrix (5 cols) -->
+            <div class="grid grid-cols-2 gap-3 lg:col-span-5">
+              ${[
+                { title: 'Stars ★', sub: 'High Profit · High Pop', cls: 'border-emerald-500/30 bg-emerald-500/5', items: ['Ember Dal Makhani', 'Old Delhi Butter Chicken', 'Garlic Butter Naan'] },
+                { title: 'Puzzles ?', sub: 'High Profit · Low Pop', cls: 'border-indigo-500/30 bg-indigo-500/5', items: ['Rogan Josh Kashmir', 'Truffle Laccha Paratha', 'Saffron Lassi'] },
+                { title: 'Plowhorses', sub: 'Low Profit · High Pop', cls: 'border-amber-500/30 bg-amber-500/5', items: ['Smoked Paneer Tikka', 'Murgh Malai Kebab'] },
+                { title: 'Dogs', sub: 'Low Profit · Low Pop', cls: 'border-red-500/30 bg-red-500/5', items: ['Crispy Lotus Stem'] }
+              ].map(q => `
+                <div class="rounded-2xl border p-4 ${q.cls}">
+                  <h3 class="text-sm font-extrabold text-ink dark:text-white">${q.title}</h3>
+                  <p class="text-[10px] font-semibold text-slate-500">${q.sub}</p>
+                  <ul class="mt-3 space-y-1.5 text-xs font-semibold text-ink dark:text-ivory">
+                    ${q.items.map(it => `<li class="flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-signal"></span>${it}</li>`).join('')}
+                  </ul>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       12. MODULE 8: ONLINE AGGREGATORS HUB (ZOMATO, SWIGGY & DIRECT)
+       ========================================================================= */
+    function renderOnline() {
+      return `
+        <div class="animate-view space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-extrabold text-ink dark:text-white">Online Aggregators Hub</h1>
+              <p class="text-sm text-slate-500">Unified Zomato, Swiggy &amp; Commission-Free Direct Web orders</p>
+            </div>
+            <button onclick="simulateOnlineOrder()" class="inline-flex items-center gap-2 rounded-xl bg-signal px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-signal-hover">
+              <i data-lucide="bell-ring" class="h-4 w-4"></i> Simulate Incoming Zomato/Swiggy Order
+            </button>
+          </div>
+
+          <!-- Commission Comparison Strip -->
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            ${kpiCard('Zomato Net Payout', '₹24,180', 'Avg 22% commission', 'signal', 'bike')}
+            ${kpiCard('Swiggy Net Payout', '₹18,920', 'Avg 24% commission', 'amber', 'bike')}
+            ${kpiCard('Direct Web (0% Comm)', '₹11,450', 'Saved ₹2,630 in fees', 'emerald', 'globe')}
+          </div>
+
+          <!-- Live Order Stream -->
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            ${state.onlineOrders.map((o, idx) => {
+              const pBadge = o.platform === 'Zomato' ? 'bg-red-600 text-white' : o.platform === 'Swiggy' ? 'bg-orange-500 text-white' : 'bg-sage text-white';
+              const nextBtn = o.status === 'New'
+                ? `<button onclick="advanceOnlineOrder(${idx})" class="w-full rounded-xl bg-signal py-2 text-xs font-extrabold text-white hover:bg-signal-hover">Accept &amp; Fire KOT</button>`
+                : o.status === 'Preparing'
+                ? `<button onclick="advanceOnlineOrder(${idx})" class="w-full rounded-xl bg-amber-500 py-2 text-xs font-extrabold text-white">Mark Food Ready</button>`
+                : o.status === 'Ready'
+                ? `<button onclick="advanceOnlineOrder(${idx})" class="w-full rounded-xl bg-ink py-2 text-xs font-extrabold text-white dark:bg-sage">Handover to Rider</button>`
+                : `<span class="block w-full rounded-xl bg-emerald-500/15 py-2 text-center text-xs font-bold text-emerald-600">Dispatched ✓</span>`;
+
+              return `
+                <div class="flex flex-col justify-between rounded-2xl border border-ivory-border bg-white p-4 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <span class="rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${pBadge}">${o.platform}</span>
+                      <span class="font-mono text-xs font-bold text-slate-400">${o.id} · ${o.time}</span>
+                    </div>
+                    <p class="mt-3 text-sm font-bold text-ink dark:text-white">${o.customer}</p>
+                    <div class="mt-2 space-y-1 border-y border-ivory-border py-2 text-xs dark:border-slate-700">
+                      ${o.items.map(it => `<p><span class="font-mono font-bold text-signal">${it.qty}×</span> ${it.name}</p>`).join('')}
+                    </div>
+                    <div class="mt-2 flex items-center justify-between font-mono text-xs">
+                      <span class="text-slate-500">Order Total</span>
+                      <span class="text-sm font-extrabold text-ink dark:text-white">${fmtINR(o.total)}</span>
+                    </div>
+                  </div>
+                  <div class="mt-4">${nextBtn}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function simulateOnlineOrder() {
+      const isZom = Math.random() > 0.5;
+      const newOrd = {
+        id: (isZom ? 'ZOM-' : 'SWG-') + Math.floor(1000 + Math.random() * 8999),
+        platform: isZom ? 'Zomato' : 'Swiggy',
+        customer: isZom ? 'Aarav Joshi' : 'Diya Sen',
+        total: 860,
+        commissionPct: isZom ? 22 : 24,
+        status: 'New',
+        time: 'Just now',
+        items: [{ id: 'M01', name: 'Smoked Paneer Tikka', qty: 1 }, { id: 'M03', name: 'Ember Dal Makhani', qty: 1 }, { id: 'M09', name: 'Garlic Butter Naan', qty: 2 }]
+      };
+      state.onlineOrders.unshift(newOrd);
+      showToast(`New ${newOrd.platform} Order!`, `${newOrd.id} from ${newOrd.customer} (${fmtINR(newOrd.total)})`, 'signal');
+      renderAll();
+    }
+
+    function advanceOnlineOrder(idx) {
+      const o = state.onlineOrders[idx];
+      if (o.status === 'New') {
+        o.status = 'Preparing';
+        state.kots.unshift({
+          id: 'KOT-' + (411 + state.kots.length + state.bumpedKots.length),
+          source: o.platform,
+          ref: o.id,
+          station: 'Curry & Mains',
+          createdAt: Date.now(),
+          items: o.items.map(it => ({ name: it.name, qty: it.qty, note: o.platform + ' Pack', done: false }))
+        });
+        deductBOMForItems(o.items);
+        state.liveStats.extraRevenue += o.total;
+        state.liveStats.extraOrders += 1;
+        showToast(`${o.id} Accepted & Sent to KDS`, 'Inventory BOM auto-deducted!', 'success');
+      } else if (o.status === 'Preparing') {
+        o.status = 'Ready';
+        showToast(`${o.id} Ready for Pickup`, 'Rider notified at pickup counter.', 'info');
+      } else if (o.status === 'Ready') {
+        o.status = 'Dispatched';
+        showToast(`${o.id} Dispatched`, 'Order handed over to delivery partner.', 'success');
+      }
+      renderAll();
+    }
+
+    /* =========================================================================
+       13. MODULE 9: CRM, LOYALTY & GUEST FEEDBACK
+       ========================================================================= */
+    function renderCRM() {
+      return `
+        <div class="animate-view space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-extrabold text-ink dark:text-white">CRM, Loyalty &amp; Guest Sentiment</h1>
+              <p class="text-sm text-slate-500">Automated retention campaigns &amp; VIP guest profiles</p>
+            </div>
+            <button onclick="openCampaignModal()" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">
+              <i data-lucide="send" class="h-4 w-4"></i> Launch WhatsApp Win-Back
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <!-- Guest Directory (2 cols) -->
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C] lg:col-span-2">
+              <h2 class="mb-4 text-base font-bold text-ink dark:text-white">Guest Directory</h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-ivory-border text-[11px] uppercase text-slate-400 dark:border-slate-700">
+                    <tr><th class="pb-2">Guest</th><th class="pb-2">Tier</th><th class="pb-2">Visits</th><th class="pb-2">Lifetime Spend</th><th class="pb-2">Points</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-ivory-border dark:divide-slate-800">
+                    ${state.guests.map(g => {
+                      const tCls = g.tier === 'Platinum' ? 'bg-ink text-white' : g.tier === 'Gold' ? 'bg-amber-500/15 text-amber-700' : g.tier === 'At-Risk' ? 'bg-red-500/15 text-red-600' : 'bg-sage/15 text-sage-dark';
+                      return `
+                        <tr>
+                          <td class="py-3">
+                            <p class="font-bold text-ink dark:text-white">${g.name}</p>
+                            <p class="text-[10px] text-slate-400">Fav: ${g.fav} · Last: ${g.lastVisit}</p>
+                          </td>
+                          <td class="py-3"><span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold ${tCls}">${g.tier}</span></td>
+                          <td class="py-3 font-mono font-semibold">${g.visits}</td>
+                          <td class="py-3 font-mono font-bold text-ink dark:text-white">${fmtINR(g.spend)}</td>
+                          <td class="py-3 font-mono text-signal font-bold">${g.points} pts</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Sentiment & Reviews -->
+            <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C]">
+              <h2 class="text-base font-bold text-ink dark:text-white">Live Guest Sentiment</h2>
+              <div class="mt-4 space-y-3 text-xs">
+                ${[
+                  { label: 'Food Quality', score: '4.9 ★', pct: 98 },
+                  { label: 'Service Speed', score: '4.7 ★', pct: 94 },
+                  { label: 'Ambience & Hygiene', score: '4.8 ★', pct: 96 }
+                ].map(s => `
+                  <div>
+                    <div class="flex justify-between font-bold"><span>${s.label}</span><span class="font-mono text-amber-500">${s.score}</span></div>
+                    <div class="mt-1 h-2 overflow-hidden rounded-full bg-ivory dark:bg-slate-700"><div class="h-full rounded-full bg-sage" style="width:${s.pct}%"></div></div>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="mt-5 space-y-2.5 border-t border-ivory-border pt-4 dark:border-slate-700">
+                <div class="rounded-xl bg-ivory-soft p-3 text-xs dark:bg-ink">
+                  <p class="font-bold text-ink dark:text-white">"Best Dal Makhani in the city!" <span class="text-amber-500">★★★★★</span></p>
+                  <p class="mt-1 text-[11px] text-slate-500">— Nandini K. · Verified Dine-In</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openCampaignModal() {
+      openModal(`
+        <h3 class="text-base font-bold text-ink dark:text-white">WhatsApp Win-Back Campaign</h3>
+        <p class="mt-1 text-xs text-slate-500">Targeting 2 At-Risk VIP guests who haven't visited in 30+ days.</p>
+        <div class="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3.5 text-xs text-ink dark:text-ivory">
+          <p class="font-bold text-emerald-700 dark:text-emerald-400">Preview Message:</p>
+          <p class="mt-1.5">"Hi {Name}, we miss you at Saffron &amp; Ember Kitchen! Enjoy 15% OFF your favorite dish this weekend. Show code EMBER15 at the table."</p>
+        </div>
+        <div class="mt-5 flex justify-end gap-2">
+          <button onclick="closeModal()" class="rounded-xl border border-ivory-border px-4 py-2 text-xs font-bold dark:border-slate-700">Cancel</button>
+          <button onclick="closeModal(); showToast('Campaign Dispatched!', 'WhatsApp offer sent to At-Risk VIP segment.', 'success');" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white">Send Campaign</button>
+        </div>
+      `);
+    }
+
+    /* =========================================================================
+       14. MODULE 10: STAFF, SHIFTS & DAILY SOP CHECKLISTS
+       ========================================================================= */
+    function renderStaff() {
+      const list = state.sops[state.sopShift] || [];
+      const doneCount = list.filter(x => x.done).length;
+      const pct = Math.round((doneCount / Math.max(1, list.length)) * 100);
+
+      return `
+        <div class="animate-view grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <!-- Staff Roster (7 cols) -->
+          <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C] lg:col-span-7">
+            <h1 class="text-xl font-extrabold text-ink dark:text-white">Staff Roster &amp; Live Attendance</h1>
+            <p class="mb-4 text-xs text-slate-500">Toggle clock-in status &amp; monitor shift SLA performance</p>
+            <div class="space-y-3">
+              ${state.staff.map((s, idx) => `
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ivory-border bg-ivory-soft p-3.5 dark:border-slate-700 dark:bg-ink">
+                  <div>
+                    <p class="text-sm font-bold text-ink dark:text-white">${s.name} <span class="ml-1 rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-sage dark:bg-slate-800">${s.role}</span></p>
+                    <p class="mt-0.5 text-[11px] text-slate-500">${s.shift} · Perf: <span class="font-mono font-bold text-ink dark:text-white">${s.salesOrKots} (${s.rating})</span></p>
+                  </div>
+                  <button onclick="toggleClockIn(${idx})" class="rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${s.clockedIn ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}">
+                    ${s.clockedIn ? '● Clocked In' : '○ Off Shift'}
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Daily SOP Checklists (5 cols) -->
+          <div class="rounded-2xl border border-ivory-border bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#1C252C] lg:col-span-5">
+            <h2 class="text-xl font-extrabold text-ink dark:text-white">Daily Kitchen SOPs</h2>
+            <div class="mt-3 flex gap-1.5">
+              ${['Opening', 'Mid-Shift', 'Closing'].map(sh => `
+                <button onclick="state.sopShift='${sh}'; renderMain();" class="flex-1 rounded-xl py-1.5 text-xs font-bold transition ${state.sopShift === sh ? 'bg-ink text-white dark:bg-signal' : 'bg-ivory-soft text-slate-500 dark:bg-ink'}">${sh}</button>
+              `).join('')}
+            </div>
+            <div class="mt-4">
+              <div class="flex justify-between text-xs font-bold"><span>Completion</span><span class="font-mono text-signal">${pct}%</span></div>
+              <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-ivory dark:bg-slate-700"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:${pct}%"></div></div>
+            </div>
+            <div class="mt-4 space-y-2.5">
+              ${list.map((item, idx) => `
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-ivory-border p-3 transition hover:border-signal/40 dark:border-slate-700">
+                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleSOP(${idx})" class="mt-0.5 h-4 w-4 accent-signal" />
+                  <div class="text-xs">
+                    <p class="font-bold text-ink dark:text-white ${item.done ? 'line-through opacity-50' : ''}">${item.task}</p>
+                    <p class="text-[10px] text-slate-400">Owner: ${item.owner}</p>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleClockIn(idx) {
+      state.staff[idx].clockedIn = !state.staff[idx].clockedIn;
+      showToast('Attendance Updated', `${state.staff[idx].name} is now ${state.staff[idx].clockedIn ? 'Clocked In' : 'Clocked Out'}.`, 'info');
+      renderMain();
+    }
+
+    function toggleSOP(idx) {
+      state.sops[state.sopShift][idx].done = !state.sops[state.sopShift][idx].done;
+      renderMain();
+    }
+
+    /* =========================================================================
+       15. POWERED BY ASHTALOGIC SYSTEMS MODAL
+       ========================================================================= */
+    function openAshtaModal() {
+      openModal(`
+        <div class="text-center">
+          <div class="mx-auto inline-flex items-center justify-center rounded-2xl bg-ivory-soft p-4 dark:bg-ink">
+            <svg class="h-12 w-auto" viewBox="0 0 230 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(2, 2) scale(0.52)">
+                <path d="M32 4 H68 L62 18 H46 L52 30 L42 36 L28 16 Z" fill="#202A31" class="dark:fill-[#F3F0E8]" />
+                <path d="M72 6 L94 28 L80 34 L72 22 L62 32 L54 24 L68 10 Z" fill="#E56845" />
+                <path d="M96 32 V68 L82 62 V46 L70 52 L64 42 L84 28 Z" fill="#202A31" class="dark:fill-[#F3F0E8]" />
+                <path d="M94 72 L72 94 L66 80 L78 72 L68 62 L76 54 L90 68 Z" fill="#71877E" />
+                <path d="M68 96 H32 L38 82 H54 L48 70 L58 64 L72 84 Z" fill="#202A31" class="dark:fill-[#F3F0E8]" />
+                <path d="M28 94 L6 72 L20 66 L28 78 L38 68 L46 76 L32 90 Z" fill="#E56845" />
+                <path d="M4 68 V32 L18 38 V54 L30 48 L36 58 L16 72 Z" fill="#202A31" class="dark:fill-[#F3F0E8]" />
+                <path d="M6 28 L28 6 L34 20 L22 28 L32 38 L24 46 L10 32 Z" fill="#71877E" />
+              </g>
+              <line x1="62" y1="6" x2="62" y2="50" stroke="#71877E" stroke-width="2" />
+              <text x="72" y="29" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="22" fill="#202A31" class="dark:fill-white">AshtaLogic</text>
+              <line x1="72" y1="42" x2="94" y2="42" stroke="#E56845" stroke-width="2.5" stroke-linecap="round" />
+              <text x="102" y="46" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="11.5" letter-spacing="0.22em" fill="#E56845">SYSTEMS</text>
+            </svg>
+          </div>
+          <h3 class="mt-4 text-lg font-extrabold text-ink dark:text-white">Next-Gen Hospitality Operating System</h3>
+          <p class="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            Engineered by <strong>AshtaLogic Systems</strong> to unify POS billing, real-time BOM inventory deduction, kitchen display systems, aggregator orders, and AI-driven wastage prevention into a single ultra-fast platform.
+          </p>
+          <div class="mt-5 flex justify-center">
+            <button onclick="closeModal()" class="rounded-xl bg-signal px-6 py-2.5 text-xs font-bold text-white hover:bg-signal-hover">Continue Interactive Demo</button>
+          </div>
+        </div>
+      `, 'max-w-md');
+    }
+
+    /* =========================================================================
+       16. MASTER RENDER LOOP
+       ========================================================================= */
+    function renderMain() {
+      destroyCharts();
+      const main = document.getElementById('main-content');
+      const views = {
+        dashboard: renderDashboard,
+        pos:       renderPOS,
+        floor:     renderFloorPlan,
+        kds:       renderKDS,
+        inventory: renderInventory,
+        wastage:   renderWastage,
+        recipes:   renderRecipes,
+        online:    renderOnline,
+        crm:       renderCRM,
+        staff:     renderStaff
+      };
+      main.innerHTML = (views[state.activeTab] || renderDashboard)();
+      lucide.createIcons();
+
+      if (state.activeTab === 'dashboard') initDashboardCharts();
+      if (state.activeTab === 'wastage') initWastageCharts();
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderMain();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
